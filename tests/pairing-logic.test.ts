@@ -5,9 +5,11 @@ import {
   classifyPinError,
   describePairingError,
   existingCanonicalIds,
+  findListedCandidate,
   isAlreadyPaired,
   resolveTransport,
   singleFlight,
+  toRepairListEntry,
 } from "../drivers/philips-jointspace/pairing-logic";
 import { HttpsUnavailableError, OfflineError, PairingError } from "../drivers/philips-jointspace/errors";
 
@@ -118,4 +120,18 @@ test("repair does not hide the device being repaired, but still hides others", (
   const existing = existingCanonicalIds([LEGACY_DEVICE, other], USN);
   assert.equal(isAlreadyPaired(CANDIDATE, existing), false);
   assert.equal(isAlreadyPaired(["serial-FZ1T2631035890-bcc2d9350049"], existing), true);
+});
+
+test("repair list entries get their own id so Homey doesn't hide the TV being repaired", () => {
+  const candidate = { name: "Philips TV", data: { id: "serial-FZ5A1823065423" }, settings: { ipAddress: "192.168.4.129" } };
+  const listed = toRepairListEntry(candidate);
+  assert.notEqual(listed.data.id, candidate.data.id);
+  assert.equal(candidate.data.id, "serial-FZ5A1823065423");
+  assert.equal(findListedCandidate([candidate], listed.data.id), candidate);
+});
+
+test("a pair-flow selection is found by its own id", () => {
+  const candidate = { data: { id: "serial-A" } };
+  assert.equal(findListedCandidate([candidate], "serial-A"), candidate);
+  assert.equal(findListedCandidate([candidate], "serial-B"), null);
 });
