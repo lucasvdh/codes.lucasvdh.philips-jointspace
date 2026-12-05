@@ -24,10 +24,12 @@ import {
   classifyPinError,
   describePairingError,
   existingCanonicalIds,
+  findListedCandidate,
   isAlreadyPaired,
   PAIR_DEVICE_INFO,
   probeTransport,
   singleFlight,
+  toRepairListEntry,
 } from "./pairing-logic";
 import { activityLog, PAIRING_SCOPE } from "./activity-log";
 import { resolveWakeInfo } from "./wake";
@@ -230,9 +232,11 @@ class PhilipsTvDriver extends Homey.Driver {
       ctx.ip = ip;
     });
     session.setHandler("getTvIp", async () => ctx.ip);
-    session.setHandler("list_devices", async () => ctx.candidates);
+    session.setHandler("list_devices", async () =>
+      ctx.repairing ? ctx.candidates.map(toRepairListEntry) : ctx.candidates);
     session.setHandler("list_devices_selection", async (devices: DeviceDescriptor[]) => {
-      ctx.selected = devices[devices.length - 1] ?? null;
+      const picked = devices[devices.length - 1];
+      ctx.selected = picked ? findListedCandidate(ctx.candidates, picked.data.id) : null;
       this.trace("Device selected", ctx.selected?.name, ctx.selected?.settings, `pairingType=${ctx.selected?.pairingType}`, `httpsUnavailable=${ctx.selected?.httpsUnavailable}`);
     });
 

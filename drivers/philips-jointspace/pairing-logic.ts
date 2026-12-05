@@ -146,3 +146,16 @@ export function existingCanonicalIds(
 export function isAlreadyPaired(candidateAliases: string[], existing: Set<string>): boolean {
   return candidateAliases.some((id) => existing.has(id));
 }
+
+// Homey's list_devices hides entries whose data matches an existing device, which
+// during a repair is the very TV being repaired. Repair doesn't use data.
+const REPAIR_LIST_PREFIX = "repair:";
+
+export function toRepairListEntry<T extends { data: { id: string } }>(candidate: T): T {
+  return { ...candidate, data: { ...candidate.data, id: REPAIR_LIST_PREFIX + candidate.data.id } };
+}
+
+export function findListedCandidate<T extends { data: { id: string } }>(candidates: T[], listedId: string): T | null {
+  const id = listedId.startsWith(REPAIR_LIST_PREFIX) ? listedId.slice(REPAIR_LIST_PREFIX.length) : listedId;
+  return candidates.find((c) => c.data.id === id) ?? null;
+}
