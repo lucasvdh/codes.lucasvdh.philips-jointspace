@@ -1,4 +1,16 @@
 {
+  "3.9.2": {
+    "en": "Fixes adding a TV where entering the PIN code did nothing or went back to the list of TVs. Repair finds the TV you are repairing again, and closes by itself when it's done.",
+    "nl": "Lost op dat het invullen van de pincode bij het toevoegen van een tv niets deed of terugging naar de lijst met tv's. Repareren vindt de tv die je repareert weer, en sluit vanzelf als het klaar is.",
+    "de": "Behebt, dass beim Hinzufügen eines Fernsehers die Eingabe des PIN-Codes nichts bewirkte oder zur Liste der Fernseher zurückführte. Die Reparatur findet den Fernseher, den du reparierst, wieder und schließt sich von selbst, wenn sie fertig ist.",
+    "fr": "Corrige l'ajout d'un téléviseur où la saisie du code PIN ne faisait rien ou ramenait à la liste des téléviseurs. La réparation retrouve à nouveau le téléviseur que vous réparez et se ferme d'elle-même une fois terminée.",
+    "it": "Corregge l'aggiunta di un televisore in cui l'inserimento del codice PIN non faceva nulla o riportava all'elenco dei televisori. La riparazione ritrova di nuovo il televisore che stai riparando e si chiude da sola quando ha finito.",
+    "sv": "Åtgärdar att det inte hände något, eller att man kom tillbaka till listan med TV-apparater, när man angav PIN-koden vid tillägg av en TV. Reparation hittar åter TV:n du reparerar och stängs av sig själv när den är klar.",
+    "no": "Fikser at det ikke skjedde noe, eller at man kom tilbake til listen over TV-er, når man skrev inn PIN-koden ved tillegging av en TV. Reparasjon finner igjen TV-en du reparerer, og lukkes av seg selv når den er ferdig.",
+    "es": "Corrige que al añadir un televisor, introducir el código PIN no hiciera nada o volviera a la lista de televisores. La reparación vuelve a encontrar el televisor que estás reparando y se cierra sola cuando termina.",
+    "da": "Retter, at der ikke skete noget, eller at man kom tilbage til listen over tv, når man indtastede pinkoden ved tilføjelse af et tv. Reparation finder igen det tv, du reparerer, og lukker af sig selv, når den er færdig.",
+    "pl": "Naprawia dodawanie telewizora, gdy wpisanie kodu PIN nic nie robiło lub wracało do listy telewizorów. Naprawa ponownie znajduje naprawiany telewizor i zamyka się sama po zakończeniu."
+  },
   "3.9.1": {
     "en": "New Flow card to set the Ambilight style, with the styles your TV offers. Fixes Repair only taking effect after an app restart. The diagnostic report now includes the commands sent to the TV.",
     "nl": "Nieuwe Flow-kaart om de Ambilight-stijl in te stellen, met de stijlen die je TV heeft. Een Repair werkt nu meteen in plaats van pas na een herstart van de app. Het diagnoserapport bevat nu de commando's die naar de TV zijn gestuurd.",
