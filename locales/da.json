@@ -22,13 +22,6 @@
       "title": "Tilføj enhed"
     }
   },
-  "repair": {
-    "done": {
-      "title": "Reparation fuldført",
-      "body": "Din enhed er blevet tilkoblet tv'et igen. Alle dine eksisterende flows fortsætter med at fungere.",
-      "close": "Færdig"
-    }
-  },
   "error": {
     "generic": "Der opstod en uventet fejl",
     "pairing_timeout": "PIN-koden udløb, før den blev bekræftet. Der vises nu en ny PIN-kode på dit tv; indtast den.",

@@ -22,13 +22,6 @@
       "title": "Lägg till enhet"
     }
   },
-  "repair": {
-    "done": {
-      "title": "Reparation slutförd",
-      "body": "Din enhet har återanslutits till TV:n. Alla dina befintliga flow fortsätter att fungera.",
-      "close": "Klar"
-    }
-  },
   "error": {
     "generic": "Ett oväntat fel har uppstått",
     "pairing_timeout": "PIN-koden gick ut innan den bekräftades. En ny PIN-kod visas nu på din TV; ange den.",

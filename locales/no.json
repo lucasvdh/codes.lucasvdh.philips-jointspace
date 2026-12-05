@@ -22,13 +22,6 @@
       "title": "Legg til enhet"
     }
   },
-  "repair": {
-    "done": {
-      "title": "Reparasjon fullført",
-      "body": "Enheten din har blitt koblet til TV-en på nytt. Alle dine eksisterende flyter fortsetter å fungere.",
-      "close": "Ferdig"
-    }
-  },
   "error": {
     "generic": "Det oppstod en uventet feil",
     "pairing_timeout": "PIN-koden utløp før den ble bekreftet. En ny PIN-kode vises nå på TV-en; skriv inn den.",

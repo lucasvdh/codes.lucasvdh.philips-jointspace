@@ -22,13 +22,6 @@
       "title": "Ajouter un appareil"
     }
   },
-  "repair": {
-    "done": {
-      "title": "Réparation terminée",
-      "body": "Votre appareil a été reconnecté au téléviseur. Tous vos flux existants continuent de fonctionner.",
-      "close": "Terminé"
-    }
-  },
   "error": {
     "generic": "Une erreur inattendue s'est produite",
     "pairing_timeout": "Le code PIN a expiré avant d'être confirmé. Un nouveau code PIN est maintenant affiché sur votre téléviseur ; veuillez saisir celui-ci.",
