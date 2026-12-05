@@ -56,6 +56,13 @@ interface DeviceDescriptor {
   aliases: string[];
 }
 
+// The pincode view moves on by itself once its handler returns true, so the
+// PIN path must not also call showView (#106, #108).
+interface PairingFinish {
+  apply: (credentials: JointspaceCredentials | null) => Promise<void>;
+  doneView: "add_my_device" | "repair_done";
+}
+
 interface PairContext {
   ip: string | null;
   candidates: DeviceDescriptor[];
@@ -141,12 +148,15 @@ class PhilipsTvDriver extends Homey.Driver {
   async onPair(session: Homey.Driver.PairSession): Promise<void> {
     const ctx = this.createPairContext();
     this.trace("--- pair session started ---");
-    this.registerSharedPairHandlers(session, ctx, async (credentials) => {
-      this.trace("Pairing succeeded");
-      if (ctx.selected && credentials) ctx.selected.store.credentials = { user: credentials.user, pass: credentials.pass };
-      await session.showView("add_my_device");
+    this.registerSharedPairHandlers(session, ctx, {
+      doneView: "add_my_device",
+      apply: async (credentials) => {
+        this.trace("Pairing succeeded");
+        if (ctx.selected && credentials) ctx.selected.store.credentials = { user: credentials.user, pass: credentials.pass };
+      },
     });
     session.setHandler("getDevice", async () => {
+      this.trace("getDevice", ctx.selected ? "ok" : "no device selected");
       if (!ctx.selected) return null;
       const { name, data, settings, store } = ctx.selected;
       return { name, data, settings, store };
@@ -168,11 +178,13 @@ class PhilipsTvDriver extends Homey.Driver {
   async onRepair(session: Homey.Driver.PairSession, device: Homey.Device): Promise<void> {
     const ctx = this.createPairContext(device);
     this.trace("--- repair session started ---");
-    this.registerSharedPairHandlers(session, ctx, async (credentials) => {
-      this.trace("Repair succeeded");
-      if (!ctx.selected) return;
-      await this.applyRepairToDevice(device, ctx.selected, credentials);
-      await session.showView("repair_done");
+    this.registerSharedPairHandlers(session, ctx, {
+      doneView: "repair_done",
+      apply: async (credentials) => {
+        this.trace("Repair succeeded");
+        if (!ctx.selected) return;
+        await this.applyRepairToDevice(device, ctx.selected, credentials);
+      },
     });
   }
 
@@ -190,10 +202,10 @@ class PhilipsTvDriver extends Homey.Driver {
   private registerSharedPairHandlers(
     session: Homey.Driver.PairSession,
     ctx: PairContext,
-    onPairingComplete: (credentials: JointspaceCredentials | null) => Promise<void>,
+    finish: PairingFinish,
   ): void {
     // Each pair/request invalidates the PIN already on screen (#66).
-    const startPairOnce = singleFlight(() => this.handleStartPairView(session, ctx, onPairingComplete));
+    const startPairOnce = singleFlight(() => this.handleStartPairView(session, ctx, finish));
 
     session.setHandler("showView", async (view: string) => {
       this.trace("Show view", view);
@@ -205,7 +217,7 @@ class PhilipsTvDriver extends Homey.Driver {
           await this.handleCheckIpView(session, ctx);
           break;
         case "validate":
-          await this.handleValidateView(session, ctx, onPairingComplete);
+          await this.handleValidateView(session, ctx, finish);
           break;
         case "start_pair":
           await startPairOnce();
@@ -233,7 +245,7 @@ class PhilipsTvDriver extends Homey.Driver {
       }
       try {
         const credentials = await ctx.pairingApi.confirmPair(ctx.pairingState, pin);
-        await onPairingComplete(credentials);
+        await finish.apply(credentials);
         return true;
       } catch (err) {
         return this.handlePincodeError(err, session, ctx);
@@ -363,7 +375,7 @@ class PhilipsTvDriver extends Homey.Driver {
   private async handleValidateView(
     session: Homey.Driver.PairSession,
     ctx: PairContext,
-    onPairingComplete: (credentials: JointspaceCredentials | null) => Promise<void>,
+    finish: PairingFinish,
   ): Promise<void> {
     if (!ctx.selected) {
       await session.showView("discover");
@@ -380,14 +392,14 @@ class PhilipsTvDriver extends Homey.Driver {
       await session.showView("start_pair");
     } else {
       this.trace(`Pairing device does not require authentication (pairing_type=${pairingType})`);
-      await onPairingComplete(null);
+      await this.finishWithoutPin(session, finish);
     }
   }
 
   private async handleStartPairView(
     session: Homey.Driver.PairSession,
     ctx: PairContext,
-    onPairingComplete: (credentials: JointspaceCredentials | null) => Promise<void>,
+    finish: PairingFinish,
   ): Promise<void> {
     if (!ctx.selected) {
       await session.showView("discover");
@@ -414,7 +426,7 @@ class PhilipsTvDriver extends Homey.Driver {
         this.trace("pair/request accepted, PIN should be on the TV");
         await session.showView("authenticate");
       } else if (pairingType === "none") {
-        await onPairingComplete(null);
+        await this.finishWithoutPin(session, finish);
       } else {
         await session.showView("discover");
         await session.emit("alert", this.homey.__("error.unknown_pairing_type", { pairingType }));
@@ -427,6 +439,11 @@ class PhilipsTvDriver extends Homey.Driver {
       }
       await this.handleSystemInfoError(err, session);
     }
+  }
+
+  private async finishWithoutPin(session: Homey.Driver.PairSession, finish: PairingFinish): Promise<void> {
+    await finish.apply(null);
+    await session.showView(finish.doneView);
   }
 
   /** On the HTTP fallback, a failed pair/request means the TV needs HTTPS: ask for a power-cycle. */
