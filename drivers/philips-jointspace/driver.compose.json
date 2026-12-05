@@ -185,6 +185,7 @@
         "length": 4
       },
       "navigation": {
+        "next": "add_my_device",
         "prev": "discover"
       }
     },
@@ -298,6 +299,7 @@
         "length": 4
       },
       "navigation": {
+        "next": "repair_done",
         "prev": "discover"
       }
     },

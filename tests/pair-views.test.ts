@@ -17,3 +17,13 @@ test("every showView target exists in the pair or repair flow", () => {
     assert.ok(viewIds.has(target), `showView("${target}") has no matching view`);
   }
 });
+
+// The pincode view navigates itself when the handler returns true; without a next it
+// leaves the wizard before the device is created (#106, #108).
+test("the pincode view continues to the final pair and repair view", () => {
+  const compose = JSON.parse(readFileSync(join(driverDir, "driver.compose.json"), "utf8"));
+  const next = (flow: Array<{ id: string; navigation?: { next?: string } }>) =>
+    flow.find((v) => v.id === "authenticate")?.navigation?.next;
+  assert.equal(next(compose.pair), "add_my_device");
+  assert.equal(next(compose.repair), "repair_done");
+});
