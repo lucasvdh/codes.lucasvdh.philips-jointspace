@@ -22,13 +22,6 @@
       "title": "Apparaat toevoegen"
     }
   },
-  "repair": {
-    "done": {
-      "title": "Reparatie voltooid",
-      "body": "Het apparaat is opnieuw gekoppeld aan de tv. Alle bestaande flows blijven werken.",
-      "close": "Klaar"
-    }
-  },
   "error": {
     "generic": "Er is een onverwachte fout opgetreden",
     "pairing_timeout": "De pincode is verlopen voordat deze bevestigd was. Er staat nu een nieuwe pincode op je TV; vul die in.",

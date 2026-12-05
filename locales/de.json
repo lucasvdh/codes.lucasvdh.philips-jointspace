@@ -22,13 +22,6 @@
       "title": "Gerät hinzufügen"
     }
   },
-  "repair": {
-    "done": {
-      "title": "Reparatur abgeschlossen",
-      "body": "Ihr Gerät wurde mit dem Fernseher neu verbunden. Alle bestehenden Flows funktionieren weiterhin.",
-      "close": "Fertig"
-    }
-  },
   "error": {
     "generic": "Ein unerwarteter Fehler ist aufgetreten",
     "pairing_timeout": "Der PIN-Code ist abgelaufen, bevor er bestätigt wurde. Auf deinem Fernseher wird jetzt ein neuer PIN-Code angezeigt; bitte gib diesen ein.",

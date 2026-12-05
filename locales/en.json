@@ -22,13 +22,6 @@
       "title": "Add Device"
     }
   },
-  "repair": {
-    "done": {
-      "title": "Repair finished",
-      "body": "Your device has been re-linked to the TV. All your existing flows keep working.",
-      "close": "Done"
-    }
-  },
   "error": {
     "generic": "An unexpected error occurred",
     "pairing_timeout": "The PIN code expired before it was confirmed. A new PIN code is now shown on your TV; please enter that one.",

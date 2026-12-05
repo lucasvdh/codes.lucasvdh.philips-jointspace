@@ -22,13 +22,6 @@
       "title": "Dodaj urządzenie"
     }
   },
-  "repair": {
-    "done": {
-      "title": "Naprawa zakończona",
-      "body": "Twoje urządzenie zostało ponownie połączone z telewizorem. Wszystkie istniejące flowy nadal działają.",
-      "close": "Gotowe"
-    }
-  },
   "error": {
     "generic": "Wystąpił nieoczekiwany błąd",
     "pairing_timeout": "Kod PIN wygasł przed potwierdzeniem. Na telewizorze wyświetlany jest teraz nowy kod PIN; wprowadź go.",
