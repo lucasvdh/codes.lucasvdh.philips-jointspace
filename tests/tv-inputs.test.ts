@@ -77,7 +77,7 @@ const DUMP = fs.readFileSync(path.join(__dirname, "../../tests/fixtures/dumpsys-
 
 test("a dump lists the hardware inputs with their HDMI port", () => {
   assert.deepEqual(parseTvInputDump(DUMP), [
-    { id: "com.mediatek.tvinput/.hdmi.HDMIInputService/HW5", kind: "hdmi", port: 1, label: "HDMI 1" },
+    { id: "com.mediatek.tvinput/.hdmi.HDMIInputService/HW5", kind: "hdmi", port: 1, label: "HDMI 1 (SHIELD)" },
     { id: "com.mediatek.tvinput/.hdmi.HDMIInputService/HW6", kind: "hdmi", port: 2, label: "HDMI 2" },
     { id: "com.mediatek.tvinput/.hdmi.HDMIInputService/HW7", kind: "hdmi", port: 3, label: "HDMI 3" },
     { id: "com.mediatek.tvinput/.hdmi.HDMIInputService/HW8", kind: "hdmi", port: 4, label: "HDMI 4" },
@@ -174,5 +174,33 @@ test("the hardware list and the CEC devices are read from the dump", () => {
   });
   assert.deepEqual(parseCecDevices(DUMP), [
     { name: "SHIELD", port: 1, logicalAddress: "0x0B", physicalAddress: "0x1100", deviceType: 4, vendorId: 1099 },
+  ]);
+});
+
+test("CEC devices name the HDMI port they're on, without the TV itself", () => {
+  const cec = (fields: string) => `    CEC: ${fields}`;
+  const hw = (id: number, port: number) =>
+    `    TvInputHardwareInfo {id=${id}, type=9, audio_type=0, audio_addr=, hdmi_port=${port}, cable_connection_status=2}`;
+  const dump = [
+    "  mHardwareList:",
+    hw(5, 1), hw(6, 2), hw(7, 3),
+    "  mHdmiDeviceList:",
+    cec("logical_address: 0x00 device_type: 0 vendor_id: 1 display_name: TV power_status: 0 physical_address: 0x0000 port_id: 0"),
+    cec("logical_address: 0x05 device_type: 5 vendor_id: 2 display_name: Sonos Arc power_status: 0 physical_address: 0x2000 port_id: 2"),
+    cec("logical_address: 0x04 device_type: 4 vendor_id: 3 display_name: Apple TV power_status: 0 physical_address: 0x2100 port_id: 2"),
+    cec("logical_address: 0x08 device_type: 4 vendor_id: 4 display_name: PlayStation 5 power_status: 1 physical_address: 0x3000"),
+    "  mHardwareInputIdMap: deviceId -> inputId",
+    "    5: x.y/.Hdmi/HW5",
+    "    6: x.y/.Hdmi/HW6",
+    "    7: x.y/.Hdmi/HW7",
+    "  mInputMap: inputId -> inputInfo",
+    "    x.y/.Hdmi/HW5: TvInputInfo{id=x.y/.Hdmi/HW5, pkg=x.y, service=x}",
+    "    x.y/.Hdmi/HW6: TvInputInfo{id=x.y/.Hdmi/HW6, pkg=x.y, service=x}",
+    "    x.y/.Hdmi/HW7: TvInputInfo{id=x.y/.Hdmi/HW7, pkg=x.y, service=x}",
+  ].join("\n");
+  assert.deepEqual(parseTvInputDump(dump).map((i) => i.label), [
+    "HDMI 1",
+    "HDMI 2 (Sonos Arc, Apple TV)",
+    "HDMI 3 (PlayStation 5)",
   ]);
 });

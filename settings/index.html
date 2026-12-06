@@ -686,9 +686,11 @@
         notice($('report-notice'), 'success', t('settings.adb_connected'));
         return;
       }
-      // Keep the names the user gave to inputs that are still there.
+      // Keep the names the user gave to inputs that are still there; "HDMI 1" and the like came from an earlier scan.
       var names = {};
-      if (draft.origin !== 'default') draft.inputs.forEach(function (i) { names[i.id] = i.label; });
+      if (draft.origin !== 'default') {
+        draft.inputs.forEach(function (i) { if (!/^HDMI \d+( \(.*\))?$/.test(i.label)) names[i.id] = i.label; });
+      }
       openIndex = -1;
       draft = { origin: 'scan', inputs: data.inputs.map(function (i) { return Object.assign({}, i, { label: names[i.id] || i.label }); }) };
       go('inputs');

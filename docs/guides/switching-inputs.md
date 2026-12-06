@@ -59,7 +59,7 @@ ADB (Android Debug Bridge) is how developers connect a computer to an Android de
 2. **Turn on debugging.** Go back to the settings, open **Developer options** and turn on **USB debugging**. If there is a **Network debugging** option, turn that on too. Homey connects over the network, on port 5555.
 3. **Scan.** In the Homey app, open **Apps → Philips TV → Configure**. Under **Inputs**, pick your TV and press **Scan inputs**.
 4. **Confirm on the TV.** The TV asks whether to allow USB debugging. Tick **Always allow from this computer** and choose **OK**. You have two minutes.
-5. **Check and save.** The page shows the inputs it found. Rename them if you like ("Apple TV" instead of "HDMI 2"), press **Test** to see that each one switches the TV, and press **Save**.
+5. **Check and save.** The page shows the inputs it found. HDMI ports with a device that announces itself over HDMI-CEC get its name, such as "HDMI 1 (SHIELD)". Rename them if you like ("Apple TV" instead of "HDMI 2"), press **Test** to see that each one switches the TV, and press **Save**.
 
 After saving, the **Switch to input** card lists these inputs, under the names you gave them.
 

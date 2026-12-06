@@ -198,6 +198,32 @@ export function parseCecDevices(dump: string): CecDevice[] {
   return devices;
 }
 
+/** The names of the CEC devices on each HDMI port, such as "SHIELD" or a soundbar. */
+function cecNamesByPort(devices: CecDevice[]): Map<number, string[]> {
+  const byPort = new Map<number, string[]>();
+  for (const device of devices) {
+    // Device type 0 is the TV itself.
+    if (device.deviceType === 0 || !device.name.trim()) continue;
+    // The first digit of the physical address is the port when port_id is missing: 0x1100 is HDMI 1.
+    const fromAddress = /^0x([1-9])/i.exec(device.physicalAddress ?? "")?.[1];
+    const port = device.port ?? (fromAddress ? Number(fromAddress) : undefined);
+    if (port === undefined || port < 1) continue;
+    const names = byPort.get(port) ?? [];
+    if (!names.includes(device.name.trim())) names.push(device.name.trim());
+    byPort.set(port, names);
+  }
+  return byPort;
+}
+
+const MAX_LABEL_LENGTH = 40;
+
+function hdmiLabel(port: number, cecNames?: string[]): string {
+  const base = `HDMI ${port}`;
+  if (!cecNames?.length) return base;
+  const label = `${base} (${cecNames.join(", ")})`;
+  return label.length <= MAX_LABEL_LENGTH ? label : `${label.slice(0, MAX_LABEL_LENGTH - 2)}…)`;
+}
+
 export function parseTvInputDump(dump: string): TvInput[] {
   const ids = new Set<string>();
   for (const match of dump.matchAll(/TvInputInfo\{id=([^,\s}]+)/g)) ids.add(match[1]);
@@ -206,6 +232,7 @@ export function parseTvInputDump(dump: string): TvInput[] {
   const hardware = parseTvInputHardware(dump);
   const byInputId = new Map(hardware.filter((h) => h.inputId).map((h) => [h.inputId as string, h]));
   const byDeviceId = new Map(hardware.map((h) => [h.deviceId, h]));
+  const cecNames = cecNamesByPort(parseCecDevices(dump));
 
   const found: Array<Omit<TvInput, "label"> & { hw: number }> = [];
   for (const id of ids) {
@@ -232,7 +259,7 @@ export function parseTvInputDump(dump: string): TvInput[] {
     const n = (seen.get(input.kind) ?? 0) + 1;
     seen.set(input.kind, n);
     let label: string;
-    if (input.kind === "hdmi" && input.port !== undefined) label = `HDMI ${input.port}`;
+    if (input.kind === "hdmi" && input.port !== undefined) label = hdmiLabel(input.port, cecNames.get(input.port));
     else if (input.kind === "hdmi") label = `HDMI (HW${hw})`;
     else label = (counts.get(input.kind) ?? 0) > 1 && n > 1 ? `${KIND_LABELS[input.kind]} ${n}` : KIND_LABELS[input.kind];
     return { ...input, label };
