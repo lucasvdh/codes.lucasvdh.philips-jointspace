@@ -14,9 +14,6 @@
     "homey-build": "homey app build",
     "homey-run": "homey app run"
   },
-  "dependencies": {
-    "axios": "^1.7.7"
-  },
   "devDependencies": {
     "@tsconfig/node22": "^22.0.0",
     "@types/homey": "npm:homey-apps-sdk-v3-types@^0.3.12",

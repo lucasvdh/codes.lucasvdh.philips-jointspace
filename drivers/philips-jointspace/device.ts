@@ -267,7 +267,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     // Without this, notifyChange returns fast, triggers handleActivityChange,
     // which fires getApplications on HTTPS/1926 in parallel with the verify
     // probe. On TVs with flaky HTTPS that second concurrent connection hangs
-    // until the axios timeout. Capped at 8s so a fully offline TV doesn't
+    // until the request timeout. Capped at 8s so a fully offline TV doesn't
     // block startup either.
     await Promise.race([
       this.refreshSystemMetadata(),

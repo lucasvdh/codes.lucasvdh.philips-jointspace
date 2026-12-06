@@ -1,8 +1,8 @@
-import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse, AxiosError } from "axios";
 import * as crypto from "crypto";
 import * as https from "https";
 
 import { CachedDigestAuth } from "./cached-digest";
+import { HttpError, HttpRequest, HttpResponse, httpRequest } from "./http-client";
 
 import {
   AmbilightConfiguration,
@@ -91,7 +91,6 @@ export class JointspaceApi {
   private readonly log: LogFn;
   private readonly debug: boolean;
   private readonly httpsAgent: https.Agent;
-  private anonClient: AxiosInstance;
   private digestClient: CachedDigestAuth | null = null;
   // Tracks the protocol+port that last successfully answered GET /system.
   // Lets refreshSystemMetadata skip the redundant verifyHttpsResponds probe
@@ -112,14 +111,13 @@ export class JointspaceApi {
     // tweaks needed - the TLS handshake script confirms modern Philips
     // firmware negotiates TLS 1.2 with ECDHE-CHACHA20 just fine on Node's
     // default cipher set.
-    // keepAlive + maxSockets: 1 makes axios reuse the same TCP/TLS connection
+    // keepAlive + maxSockets: 1 reuses the same TCP/TLS connection
     // across requests. Critical for digest auth on this TV: needle (used by the
     // old JS app) did the 401-challenge + auth-retry over a single socket,
     // because Restlet appears to bind the digest nonce to the TCP session.
     // Two separate sockets => second request RSTs within 64ms. The HTTPS
     // mutex serializes outgoing calls so maxSockets: 1 is fine.
     this.httpsAgent = new https.Agent({ rejectUnauthorized: false, keepAlive: true, maxSockets: 1 });
-    this.anonClient = this.buildAnonClient();
     this.rebuildDigestClient();
   }
 
@@ -137,7 +135,6 @@ export class JointspaceApi {
 
   updateConfig(patch: Partial<JointspaceConfig>): void {
     this.config = { ...this.config, ...patch };
-    this.anonClient = this.buildAnonClient();
     this.rebuildDigestClient();
   }
 
@@ -394,7 +391,7 @@ export class JointspaceApi {
     const response = await this.dispatch(
       { method: "GET", path: `applications/${appId}/icon` },
       this.config.credentials,
-      { responseType: "arraybuffer", headers: { Accept: "image/*" } },
+      { responseType: "buffer", headers: { Accept: "image/*" } },
     );
     if (response.status === 404) return null;
     if (response.status >= 400) {
@@ -402,7 +399,7 @@ export class JointspaceApi {
     }
     return {
       contentType: String(response.headers["content-type"] ?? "image/png"),
-      body: Buffer.from(response.data as ArrayBuffer),
+      body: response.data as Buffer,
     };
   }
 
@@ -625,14 +622,6 @@ export class JointspaceApi {
 
   // --- internals --------------------------------------------------------
 
-  private buildAnonClient(): AxiosInstance {
-    return axios.create({
-      timeout: DEFAULT_TIMEOUT_MS,
-      httpsAgent: this.httpsAgent,
-      validateStatus: () => true,
-    });
-  }
-
   private rebuildDigestClient(): void {
     const credentials = this.config.credentials;
     if (!credentials?.user || !credentials?.pass) {
@@ -642,7 +631,7 @@ export class JointspaceApi {
     this.digestClient = new CachedDigestAuth({
       username: credentials.user,
       password: credentials.pass,
-      axios: this.anonClient,
+      send: httpRequest,
     });
   }
 
@@ -665,46 +654,45 @@ export class JointspaceApi {
 
   /**
    * Full request pipeline (URL build, digest auth, retry, mutex, logging)
-   * returning the raw AxiosResponse. JSON requests go through
+   * returning the raw response. JSON requests go through
    * `requestWithCredentials` which adds JSON parsing on top. Binary
    * responses (e.g. app icons) skip parseResponse and read response.data
-   * directly via `responseType: "arraybuffer"`.
+   * directly via `responseType: "buffer"`.
    */
   private async dispatch(
     opts: RequestOptions,
     credentials?: JointspaceCredentials,
-    extraConfig?: Partial<AxiosRequestConfig>,
-  ): Promise<AxiosResponse> {
+    extraConfig?: Pick<HttpRequest, "responseType" | "headers">,
+  ): Promise<HttpResponse> {
     const protocol = opts.protocol ?? (this.config.secured ? "https" : "http");
     const port = opts.port ?? this.config.port ?? JointspaceApi.portForApiVersion(this.config.apiVersion);
     const url = this.buildUrl(opts.path, port, protocol, opts.prefixApiVersion ?? true);
 
-    const requestConfig: AxiosRequestConfig = {
+    const requestConfig: HttpRequest = {
       method: opts.method,
       url,
       data: opts.data,
-      timeout: opts.timeoutMs ?? DEFAULT_TIMEOUT_MS,
-      httpsAgent: this.httpsAgent,
-      // No explicit Connection header. Letting keep-alive run means axios
-      // can recycle the same socket for the digest auth 401-challenge +
-      // auth-retry handshake. Forcing Connection: close (as a previous
-      // attempt at the Restlet "CPU consumption bug" workaround) made the
-      // TV RST every second digest request within 64ms.
-      headers: { Accept: "application/json" },
-      validateStatus: () => true,
-      ...extraConfig,
+      timeoutMs: opts.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+      agent: protocol === "https" ? this.httpsAgent : undefined,
+      // No explicit Connection header. Letting keep-alive run recycles the
+      // same socket for the digest auth 401-challenge + auth-retry
+      // handshake. Forcing Connection: close (as a previous attempt at the
+      // Restlet "CPU consumption bug" workaround) made the TV RST every
+      // second digest request within 64ms.
+      headers: { Accept: "application/json", ...extraConfig?.headers },
+      responseType: extraConfig?.responseType,
     };
 
     const startedAt = Date.now();
     if (this.debug) this.log("→", opts.method, url);
 
-    const exec = async (): Promise<AxiosResponse> => {
+    const exec = async (): Promise<HttpResponse> => {
       try {
         const response = await this.sendWithRetry(requestConfig, opts, credentials);
         if (this.debug) this.log("←", response.status, opts.method, url, `(${Date.now() - startedAt}ms)`);
         return response;
       } catch (err) {
-        const code = (err as AxiosError | NodeJS.ErrnoException).code ?? (err as Error).name;
+        const code = (err as HttpError).code ?? (err as Error).name;
         // Errors always logged - the failure code is genuinely useful and
         // not noisy. Successful requests are gated behind `debug`.
         if (!(opts.idleResetIsExpected && err instanceof ProtocolError)) {
@@ -737,11 +725,11 @@ export class JointspaceApi {
   }
 
   private async sendWithRetry(
-    requestConfig: AxiosRequestConfig,
+    requestConfig: HttpRequest,
     opts: RequestOptions,
     credentials?: JointspaceCredentials,
-  ): Promise<AxiosResponse> {
-    const send = (): Promise<AxiosResponse> => this.sendOnce(requestConfig, opts, credentials);
+  ): Promise<HttpResponse> {
+    const send = (): Promise<HttpResponse> => this.sendOnce(requestConfig, opts, credentials);
     try {
       return await send();
     } catch (err) {
@@ -758,24 +746,24 @@ export class JointspaceApi {
   }
 
   private async sendOnce(
-    requestConfig: AxiosRequestConfig,
+    requestConfig: HttpRequest,
     opts: RequestOptions,
     credentials?: JointspaceCredentials,
-  ): Promise<AxiosResponse> {
+  ): Promise<HttpResponse> {
     if (opts.requireAuth !== false && credentials?.user && credentials?.pass) {
       const digest = credentials === this.config.credentials
         ? this.digestClient
         : new CachedDigestAuth({
             username: credentials.user,
             password: credentials.pass,
-            axios: this.anonClient,
+            send: httpRequest,
           });
       if (digest) return digest.request(requestConfig);
     }
-    return this.anonClient.request(requestConfig);
+    return httpRequest(requestConfig);
   }
 
-  private parseResponse<T>(response: AxiosResponse): T {
+  private parseResponse<T>(response: HttpResponse): T {
     if (response.status === 401) throw new UnauthenticatedError();
     if (response.status === 403) throw new ForbiddenError(`HTTP 403: ${this.responseSummary(response)}`);
     if (response.status === 404) throw new NotFoundError();
@@ -806,7 +794,7 @@ export class JointspaceApi {
     }
   }
 
-  private responseSummary(response: AxiosResponse): string {
+  private responseSummary(response: HttpResponse): string {
     if (typeof response.data === "string") return response.data.slice(0, 200);
     try {
       return JSON.stringify(response.data).slice(0, 200);
@@ -817,14 +805,13 @@ export class JointspaceApi {
 
   private isRetryableProtocolError(err: unknown): boolean {
     if (!err || typeof err !== "object") return false;
-    const code = (err as AxiosError).code;
+    const code = (err as HttpError).code;
     return code === "ECONNRESET" || code === "ERR_BAD_RESPONSE";
   }
 
   private wrapTransportError(err: unknown): Error {
     if (err instanceof JointspaceError) return err;
-    const axiosErr = err as AxiosError;
-    const code = axiosErr.code;
+    const code = (err as HttpError).code;
     if (code === "ECONNREFUSED" || code === "EHOSTUNREACH" || code === "ENETUNREACH") {
       return new OfflineError(`TV unreachable (${code})`);
     }

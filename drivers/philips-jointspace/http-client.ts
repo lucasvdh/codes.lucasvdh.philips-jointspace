@@ -1,0 +1,114 @@
+/**
+ * The few HTTP features the app needs from a TV, on Node's own http/https.
+ * Replaces axios, which with its dependencies cost the app more memory than
+ * everything else it loads.
+ */
+import * as http from "http";
+import * as https from "https";
+
+export interface HttpRequest {
+  method: "GET" | "POST";
+  url: string;
+  headers?: Record<string, string>;
+  /** Sent as JSON, unless it's already a string. */
+  data?: unknown;
+  timeoutMs: number;
+  agent?: http.Agent;
+  /** "buffer" returns the raw bytes; otherwise JSON is parsed when the body is JSON, whatever the content type. */
+  responseType?: "json" | "buffer";
+}
+
+export interface HttpResponse {
+  status: number;
+  headers: http.IncomingHttpHeaders;
+  data: unknown;
+}
+
+/** A transport failure, with the Node error code (ECONNREFUSED, ECONNRESET, ECONNABORTED for a timeout, …). */
+export class HttpError extends Error {
+  constructor(message: string, readonly code: string) {
+    super(message);
+    this.name = "HttpError";
+  }
+}
+
+const MAX_REDIRECTS = 5;
+
+export async function httpRequest(request: HttpRequest): Promise<HttpResponse> {
+  let current = request;
+  for (let redirects = 0; ; redirects++) {
+    const response = await sendOnce(current);
+    const location = response.headers.location;
+    if (response.status < 300 || response.status >= 400 || response.status === 304 || !location) return response;
+    if (redirects >= MAX_REDIRECTS) throw new HttpError("Too many redirects", "ERR_FR_TOO_MANY_REDIRECTS");
+    // Like browsers: 301-303 continue as GET without the body, 307 and 308 repeat the request.
+    const asGet = response.status <= 303 && current.method === "POST";
+    current = {
+      ...current,
+      url: new URL(location, current.url).toString(),
+      method: asGet ? "GET" : current.method,
+      data: asGet ? undefined : current.data,
+    };
+  }
+}
+
+function sendOnce(request: HttpRequest): Promise<HttpResponse> {
+  const url = new URL(request.url);
+  const transport = url.protocol === "https:" ? https : http;
+  const headers: Record<string, string | number> = { ...request.headers };
+  let body: Buffer | undefined;
+  if (request.data !== undefined) {
+    body = Buffer.from(typeof request.data === "string" ? request.data : JSON.stringify(request.data));
+    if (!Object.keys(headers).some((h) => h.toLowerCase() === "content-type")) {
+      headers["Content-Type"] = "application/json";
+    }
+    headers["Content-Length"] = body.length;
+  }
+
+  return new Promise<HttpResponse>((resolve, reject) => {
+    let settled = false;
+    const fail = (err: Error & { code?: string }) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(err instanceof HttpError ? err : new HttpError(err.message, err.code ?? "ERR_UNKNOWN"));
+    };
+
+    const req = transport.request(
+      url,
+      { method: request.method, headers, agent: request.agent },
+      (res) => {
+        const chunks: Buffer[] = [];
+        res.on("data", (chunk: Buffer) => chunks.push(chunk));
+        res.on("aborted", () => fail(new HttpError("Response aborted", "ECONNRESET")));
+        res.on("error", fail);
+        res.on("end", () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          const raw = Buffer.concat(chunks);
+          resolve({
+            status: res.statusCode ?? 0,
+            headers: res.headers,
+            data: request.responseType === "buffer" ? raw : parseBody(raw.toString("utf8")),
+          });
+        });
+      },
+    );
+    const timer = setTimeout(() => {
+      fail(new HttpError(`Timeout of ${request.timeoutMs}ms exceeded`, "ECONNABORTED"));
+      req.destroy();
+    }, request.timeoutMs);
+    req.on("error", fail);
+    req.end(body);
+  });
+}
+
+function parseBody(text: string): unknown {
+  if (text === "") return text;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}

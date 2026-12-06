@@ -1,5 +1,5 @@
 import * as crypto from "crypto";
-import { AxiosInstance, AxiosRequestConfig, AxiosResponse } from "axios";
+import type { HttpRequest, HttpResponse } from "./http-client";
 
 interface Challenge {
   realm: string;
@@ -12,7 +12,7 @@ interface Challenge {
 export interface CachedDigestAuthOptions {
   username: string;
   password: string;
-  axios: AxiosInstance;
+  send: (request: HttpRequest) => Promise<HttpResponse>;
 }
 
 /**
@@ -21,13 +21,13 @@ export interface CachedDigestAuthOptions {
  * may rotate its nonce (returns 401 with `stale=true`); when that happens
  * we re-challenge transparently.
  *
- * @mhoc/axios-digest-auth always pays the round-trip cost; on our poll
+ * A plain digest client always pays the round-trip cost; on our poll
  * cycle (4 GETs every 10s plus a long-poll) that's ~50% wasted requests.
  */
 export class CachedDigestAuth {
   private readonly username: string;
   private readonly password: string;
-  private readonly axios: AxiosInstance;
+  private readonly send: (request: HttpRequest) => Promise<HttpResponse>;
   private challenge: Challenge | null = null;
   private nonceCount = 0;
   private cachedHa1: string | null = null;
@@ -35,31 +35,31 @@ export class CachedDigestAuth {
   constructor(options: CachedDigestAuthOptions) {
     this.username = options.username;
     this.password = options.password;
-    this.axios = options.axios;
+    this.send = options.send;
   }
 
-  async request(config: AxiosRequestConfig): Promise<AxiosResponse> {
+  async request(config: HttpRequest): Promise<HttpResponse> {
     if (this.challenge) {
-      const attempt = await this.axios.request(this.withAuthHeader(config, this.challenge));
+      const attempt = await this.send(this.withAuthHeader(config, this.challenge));
       if (!this.is401(attempt)) return attempt;
       // Cached challenge stale or rotated - fall through to fresh challenge.
       this.challenge = null;
       this.cachedHa1 = null;
     }
 
-    const initial = await this.axios.request(config);
+    const initial = await this.send(config);
     if (!this.is401(initial)) return initial;
     const fresh = this.parseChallenge(initial);
     if (!fresh) return initial;
     this.challenge = fresh;
-    return this.axios.request(this.withAuthHeader(config, fresh));
+    return this.send(this.withAuthHeader(config, fresh));
   }
 
-  private is401(response: AxiosResponse): boolean {
+  private is401(response: HttpResponse): boolean {
     return response.status === 401;
   }
 
-  private parseChallenge(response: AxiosResponse): Challenge | null {
+  private parseChallenge(response: HttpResponse): Challenge | null {
     const header = response.headers["www-authenticate"];
     if (typeof header !== "string" || !header.toLowerCase().startsWith("digest")) return null;
     const params = this.parseAuthParams(header.slice("digest".length));
@@ -86,9 +86,9 @@ export class CachedDigestAuth {
     return out;
   }
 
-  private withAuthHeader(config: AxiosRequestConfig, challenge: Challenge): AxiosRequestConfig {
-    const method = (config.method ?? "GET").toUpperCase();
-    const url = config.url ?? "";
+  private withAuthHeader(config: HttpRequest, challenge: Challenge): HttpRequest {
+    const method = config.method.toUpperCase();
+    const url = config.url;
     const uri = this.pathFromUrl(url);
     this.nonceCount += 1;
     const nc = this.nonceCount.toString(16).padStart(8, "0");
