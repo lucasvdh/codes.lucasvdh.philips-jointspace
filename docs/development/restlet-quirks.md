@@ -36,15 +36,16 @@ client B → TV: GET /6/applications  Authorization: Digest …  ← TV: TCP RST
 ```
 
 The pre-TS version of this app used `needle`, which by default reuses the
-TCP socket for the auth retry. The TS port replaced that with axios, whose
-default agent has `keepAlive: false`, every request opens a fresh socket.
+TCP socket for the auth retry. The TS port replaced that with axios (since
+replaced by a small client on Node's `https`), whose default agent had
+`keepAlive: false`, so every request opened a fresh socket.
 Combined with `Connection: close`, that's two sockets for one digest
 sequence and the TV refuses the second one.
 
 **Fix:** `new https.Agent({ rejectUnauthorized: false, keepAlive: true, maxSockets: 1 })`.
-This makes axios reuse the same TCP socket across sequential requests on
+This makes the app reuse the same TCP socket across sequential requests on
 the same host. The HTTPS mutex (see below) serialises calls, so
-`maxSockets: 1` doesn't actually limit throughput, it just prevents axios
+`maxSockets: 1` doesn't actually limit throughput, it just prevents the app
 from opening parallel sockets.
 
 **Don't** add a `Connection: close` header. It forces socket close after

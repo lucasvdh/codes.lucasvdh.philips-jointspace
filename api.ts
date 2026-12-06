@@ -131,7 +131,8 @@ function runAdbInBackground(
       const result = await work((stage) => emit(EVENT_ADB_PROGRESS, { stage, message: SCAN_MESSAGES[stage] }));
       emit(EVENT_ADB_COMPLETE, result);
     } catch (err) {
-      const code = err instanceof adbClient().AdbError ? (err as { code: string }).code : "error";
+      // By name: requiring adb-client here could throw again if loading it is what failed.
+      const code = (err as Error)?.name === "AdbError" ? (err as { code: string }).code : "error";
       homey.app?.log?.(`${label} of ${host} failed (${code}): ${(err as Error).message}`);
       emit(EVENT_ADB_ERROR, { code, message: (err as Error).message ?? String(err) });
     }

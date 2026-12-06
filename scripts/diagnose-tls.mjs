@@ -4,12 +4,12 @@
  *
  * fetch() in Node 22 uses undici under the hood, with its own TLS connector
  * that doesn't always honour Agent.connect options the way Node's native
- * https.Agent does. axios (which our app uses) goes through Node's https
+ * https.Agent does. The app goes through Node's https
  * module directly. So a TLS failure in scripts/diagnose-auth.mjs doesn't
  * necessarily imply a failure in the app.
  *
  * This script bypasses fetch / undici and uses node:tls + node:https
- * directly, the same way axios and needle do. If it succeeds, the app's
+ * directly, the same way the app and needle do. If it succeeds, the app's
  * TLS path is sound and only the auth-aware fetch script is broken. If it
  * fails, the TV's TLS is genuinely unreachable from Node regardless of
  * client.

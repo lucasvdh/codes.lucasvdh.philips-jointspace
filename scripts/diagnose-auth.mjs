@@ -3,7 +3,7 @@
  * Auth-aware Philips Jointspace diagnostic.
  *
  * Uses Node's built-in `https.request` / `http.request` (same stack as
- * axios in the app, same as needle in v2.5.1). Earlier versions of this
+ * the app, same as needle in v2.5.1). Earlier versions of this
  * script used `fetch()` which goes through undici; on some Philips TVs
  * undici's TLS connector fails where Node's native one works, so the
  * fetch-based probe was reporting false negatives. This version matches
