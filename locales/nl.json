@@ -39,7 +39,8 @@
     "protocol_error": "De verbinding met de tv werd verbroken. Probeer het opnieuw. Als dit blijft gebeuren, herstart de tv volledig.",
     "https_unavailable_for_pair": "Uw tv vereist koppelen via HTTPS, maar de HTTPS-service reageert niet. Dit is een bekend probleem op bepaalde Philips firmwares. Trek de stekker er 30 seconden uit, sluit de tv weer aan en probeer het opnieuw.",
     "pairing_rejected": "De TV heeft het koppelverzoek geweigerd (__reason__). Probeer het opnieuw. Blijft dit gebeuren, haal dan de stroom van de TV en maak een issue aan met deze melding.",
-    "source_switch_unsupported": "Deze TV staat niet toe om via de API naar __source__ te schakelen."
+    "source_switch_unsupported": "Deze TV staat niet toe om via de API naar __source__ te schakelen.",
+    "input_adb_failed": "Schakelen via ADB lukte niet: __error__. Controleer of USB-foutopsporing nog aan staat en of de tv Homey vertrouwt (Ingangen scannen)."
   },
   "warning": {
     "tv_not_responding": "De TV reageert niet. Dit is normaal als de TV uit staat of in stand-by is."
@@ -158,6 +159,13 @@
     "copied": "Gekopieerd.",
     "copy_failed": "Kon niet automatisch kopiëren; selecteer de tekst en kopieer hem.",
     "locale": "nl-NL",
-    "scan": "Ingangen scannen"
+    "scan": "Ingangen scannen",
+    "method_label": "Hoe schakelen",
+    "method_selecturi": "Philips-API (standaard)",
+    "method_selecturi_plain": "Philips-API, variant 2",
+    "method_view_extra": "Philips-API, variant 3",
+    "method_adb": "ADB (USB-foutopsporing blijft aan)",
+    "method_hint": "Doet Test niets op je tv, probeer dan de volgende manier. Nieuwere Google TV's schakelen misschien alleen via ADB.",
+    "method_saved": "Opgeslagen. Test een ingang om te zien of hij schakelt."
   }
 }

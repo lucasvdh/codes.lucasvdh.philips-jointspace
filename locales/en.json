@@ -40,7 +40,8 @@
     "https_unavailable_for_pair": "Your TV requires pairing over HTTPS, but its HTTPS service is not responding. This is a known issue on some Philips firmwares. Please power-cycle the TV (unplug for 30 seconds, then plug back in) and try again.",
     "api_forbidden": "The TV was reached but refused the request (HTTP 403). The app already retried the version-prefixed API paths, so the TV is actively blocking access. It may be powered off, in a restricted or guest mode, or running firmware this app can't use. Try power-cycling the TV (unplug for 30 seconds), make sure it's fully on, then try again. If it keeps failing, check the pairing documentation.",
     "pairing_rejected": "The TV rejected the pairing request (__reason__). Please try again. If this keeps happening, power-cycle the TV and open an issue with this message.",
-    "source_switch_unsupported": "This TV does not allow switching to __source__ via its API."
+    "source_switch_unsupported": "This TV does not allow switching to __source__ via its API.",
+    "input_adb_failed": "Switching over ADB didn't work: __error__. Check that USB debugging is still on and that the TV trusts Homey (Scan inputs)."
   },
   "warning": {
     "tv_not_responding": "The TV is not responding. This is normal when it is switched off or in standby."
@@ -159,6 +160,13 @@
     "copied": "Copied.",
     "copy_failed": "Could not copy automatically; select the text and copy it.",
     "locale": "en-GB",
-    "scan": "Scan inputs"
+    "scan": "Scan inputs",
+    "method_label": "How to switch",
+    "method_selecturi": "Philips API (standard)",
+    "method_selecturi_plain": "Philips API, variant 2",
+    "method_view_extra": "Philips API, variant 3",
+    "method_adb": "ADB (USB debugging stays on)",
+    "method_hint": "If Test does nothing on your TV, try the next method. Newer Google TVs may only switch over ADB.",
+    "method_saved": "Saved. Test an input to see if it switches."
   }
 }

@@ -302,6 +302,32 @@ export function passthroughUri(inputId: string): string {
   return `content://android.media.tv/passthrough/${encodeURIComponent(inputId)}`;
 }
 
+/**
+ * How an Android TV is asked to show an input. SELECTURI works on 2019-2021 TVs; 2023 Google TVs
+ * ignore it (#105), so the others are there to find out what they take. JointSpace drops an
+ * intent's data URI, so VIEW with a data URI only works over ADB.
+ */
+export const INPUT_METHODS = ["selecturi", "selecturi-plain", "view-extra", "adb"] as const;
+export type InputMethod = (typeof INPUT_METHODS)[number];
+
+export function isInputMethod(value: unknown): value is InputMethod {
+  return typeof value === "string" && (INPUT_METHODS as readonly string[]).includes(value);
+}
+
+const PLAY_TV = { packageName: "org.droidtv.playtv", className: "org.droidtv.playtv.PlayTvActivity" };
+
+/** The JointSpace intent for a method; "adb" doesn't go through JointSpace. */
+export function inputIntent(inputId: string, method: Exclude<InputMethod, "adb">): ApplicationIntent {
+  switch (method) {
+    case "selecturi-plain":
+      return { action: "org.droidtv.playtv.SELECTURI", component: PLAY_TV, extras: { uri: `content://android.media.tv/passthrough/${inputId}` } };
+    case "view-extra":
+      return { action: "android.intent.action.VIEW", component: PLAY_TV, extras: { uri: passthroughUri(inputId) } };
+    default:
+      return selectInputIntent(inputId);
+  }
+}
+
 export function selectInputIntent(inputId: string): ApplicationIntent {
   return {
     action: "org.droidtv.playtv.SELECTURI",

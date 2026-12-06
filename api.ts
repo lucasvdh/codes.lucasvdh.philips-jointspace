@@ -9,7 +9,7 @@ import { JointspaceApi } from "./drivers/philips-jointspace/jointspace-api";
 import type { ScanStage } from "./drivers/philips-jointspace/input-scan";
 import type { AdbSnapshot } from "./drivers/philips-jointspace/adb-report";
 import { ADB_KEY_NAME, ADB_KEY_PATH } from "./drivers/philips-jointspace/adb-switch";
-import { InputList, sanitizeInputs, TvInput } from "./drivers/philips-jointspace/tv-inputs";
+import { InputList, InputMethod, isInputMethod, sanitizeInputs, TvInput } from "./drivers/philips-jointspace/tv-inputs";
 
 // Loaded on first use: only the settings page needs them, and every module loaded stays in memory.
 const diagnostic = () => require("./drivers/philips-jointspace/diagnostic") as typeof import("./drivers/philips-jointspace/diagnostic");
@@ -73,7 +73,9 @@ interface InputDevice extends DeviceLite {
   getSoftwareVersion(): string | null;
   getInputList(): InputList;
   setInputList(list: InputList | null): Promise<void>;
-  selectInput(input: Pick<TvInput, "id" | "label">): Promise<void>;
+  selectInput(input: Pick<TvInput, "id" | "label">, method?: InputMethod): Promise<void>;
+  getInputMethod(): InputMethod;
+  setInputMethod(method: InputMethod): Promise<void>;
 }
 
 function findDevice<T extends DeviceLite = DeviceLite>(homey: any, deviceId: unknown): T {
@@ -146,6 +148,7 @@ function describeInputs(device: InputDevice) {
     android: device.isAndroidTv(),
     softwareVersion: device.getSoftwareVersion(),
     ...device.getInputList(),
+    method: device.getInputMethod(),
   };
 }
 
@@ -155,9 +158,15 @@ module.exports = {
   },
 
   /** Saves an edited or scanned list; inputs null goes back to the derived HDMI 1-4. */
-  async saveInputs({ homey, body }: ApiArgs & { body: { deviceId: string; origin?: string; inputs: unknown } }) {
+  async saveInputs({ homey, body }: ApiArgs & { body: { deviceId: string; origin?: string; inputs?: unknown; method?: unknown } }) {
     const device = findDevice<InputDevice>(homey, body?.deviceId);
-    if (body.inputs === null) {
+    if (body.method !== undefined) {
+      if (!isInputMethod(body.method)) throw new Error("Unknown switching method.");
+      await device.setInputMethod(body.method);
+    }
+    if (body.inputs === undefined) {
+      // Only the method changed.
+    } else if (body.inputs === null) {
       await device.setInputList(null);
     } else {
       const inputs = sanitizeInputs(body.inputs);
@@ -167,10 +176,10 @@ module.exports = {
     return describeInputs(device);
   },
 
-  async testInput({ homey, body }: ApiArgs & { body: { deviceId: string; id: string; label?: string } }) {
+  async testInput({ homey, body }: ApiArgs & { body: { deviceId: string; id: string; label?: string; method?: unknown } }) {
     const device = findDevice<InputDevice>(homey, body?.deviceId);
     const [input] = sanitizeInputs([{ id: body.id, label: body.label || body.id }]);
-    await device.selectInput(input);
+    await device.selectInput(input, isInputMethod(body.method) ? body.method : undefined);
     return { ok: true };
   },
 

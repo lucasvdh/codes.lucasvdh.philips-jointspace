@@ -39,7 +39,8 @@
     "protocol_error": "Forbindelsen til tv'et blev nulstillet. Prøv igen. Hvis problemet fortsætter, genstart tv'et helt.",
     "https_unavailable_for_pair": "Dit tv kræver parring via HTTPS, men HTTPS-tjenesten svarer ikke. Det er et kendt problem på nogle Philips-firmwares. Tag stikket ud af tv'et i 30 sekunder, sæt det i igen, og prøv igen.",
     "pairing_rejected": "Tv'et afviste parringsanmodningen (__reason__). Prøv igen. Hvis det bliver ved, så tag strømmen fra tv'et og opret en sag med denne besked.",
-    "source_switch_unsupported": "Dette tv tillader ikke skift til __source__ via sit API."
+    "source_switch_unsupported": "Dette tv tillader ikke skift til __source__ via sit API.",
+    "input_adb_failed": "Switching over ADB didn't work: __error__. Check that USB debugging is still on and that the TV trusts Homey (Scan inputs)."
   },
   "warning": {
     "tv_not_responding": "Tv'et svarer ikke. Det er normalt, når det er slukket eller på standby."

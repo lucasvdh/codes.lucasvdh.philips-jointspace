@@ -11,6 +11,8 @@ import {
   parseCecDevices,
   parseTvInputDump,
   parseTvInputHardware,
+  inputIntent,
+  isInputMethod,
   passthroughUri,
   sanitizeInputs,
   selectInputIntent,
@@ -203,4 +205,23 @@ test("CEC devices name the HDMI port they're on, without the TV itself", () => {
     "HDMI 2 (Sonos Arc, Apple TV)",
     "HDMI 3 (PlayStation 5)",
   ]);
+});
+
+test("each switching method builds its own PlayTv intent", () => {
+  const id = "com.mediatek.tis/.HdmiInputService/HW2";
+  const playTv = { packageName: "org.droidtv.playtv", className: "org.droidtv.playtv.PlayTvActivity" };
+  assert.deepEqual(inputIntent(id, "selecturi"), {
+    action: "org.droidtv.playtv.SELECTURI", component: playTv,
+    extras: { uri: "content://android.media.tv/passthrough/com.mediatek.tis%2F.HdmiInputService%2FHW2" },
+  });
+  assert.deepEqual(inputIntent(id, "selecturi-plain"), {
+    action: "org.droidtv.playtv.SELECTURI", component: playTv,
+    extras: { uri: "content://android.media.tv/passthrough/com.mediatek.tis/.HdmiInputService/HW2" },
+  });
+  assert.deepEqual(inputIntent(id, "view-extra"), {
+    action: "android.intent.action.VIEW", component: playTv,
+    extras: { uri: "content://android.media.tv/passthrough/com.mediatek.tis%2F.HdmiInputService%2FHW2" },
+  });
+  assert.equal(isInputMethod("adb"), true);
+  assert.equal(isInputMethod("other"), false);
 });

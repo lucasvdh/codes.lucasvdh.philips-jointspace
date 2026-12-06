@@ -12,7 +12,9 @@ import {
   hdmiInputScheme,
   hdmiPortFromLabel,
   InputList,
-  selectInputIntent,
+  inputIntent,
+  InputMethod,
+  isInputMethod,
   TvInput,
   watchMode,
 } from "./tv-inputs";
@@ -159,6 +161,7 @@ const STORE_CURRENT_SOURCE_SUPPORTED = "currentSourceSupported";
 const STORE_SOFTWARE_VERSION = "softwareVersion";
 const STORE_CONTEXT_SUPPORTED = "contextSupported";
 const STORE_INPUTS = "inputs";
+const STORE_INPUT_METHOD = "inputMethod";
 const STORE_CREDENTIALS = "credentials";
 const STORE_CANONICAL_ID = "canonicalId";
 const STORE_WAKE_MACS = "wakeMacs";
@@ -506,8 +509,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
       const input = this.getInputList().inputs.find((i) => i.kind === "hdmi" && i.port === port);
       const inputId = input?.id ?? defaultHdmiInputId(port, this.hdmiScheme());
       try {
-        await this.api.launchActivity(selectInputIntent(inputId));
-        this.logToReport(`Sent: source ${label} (${inputId})`);
+        await this.switchAndroidInput(inputId, label);
         return;
       } catch (err) {
         this.log(`Selecting ${inputId} failed:`, (err as Error).message);
@@ -559,7 +561,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
   }
 
   /** From the "Switch to input" card and the settings page's test button. */
-  async selectInput(input: Pick<TvInput, "id" | "label">): Promise<void> {
+  async selectInput(input: Pick<TvInput, "id" | "label">, method?: InputMethod): Promise<void> {
     if (!this.isAndroidTv()) {
       // A /sources id ("hdmi1") or an input label ("HDMI 1").
       if (/^[\w-]+$/.test(input.id)) {
@@ -570,31 +572,36 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
       }
       return;
     }
-    if (await this.selectInputOverAdb(input)) return;
-    await this.api.launchActivity(selectInputIntent(input.id));
-    this.logToReport(`Sent: input ${input.label} (${input.id})`);
+    await this.switchAndroidInput(input.id, input.label, method);
   }
 
-  // Newer Google TVs accept activities/launch but ignore it; over ADB the TV says whether it started the input.
-  // Only tried once the inputs were scanned, so the TV trusts Homey, and skipped for a while after ADB failed.
-  private adbUnavailableUntil = 0;
+  getInputMethod(): InputMethod {
+    const stored = this.getStoreValue(STORE_INPUT_METHOD);
+    return isInputMethod(stored) ? stored : "selecturi";
+  }
 
-  private async selectInputOverAdb(input: Pick<TvInput, "id" | "label">): Promise<boolean> {
-    if (this.getInputList().origin !== "scan" || Date.now() < this.adbUnavailableUntil) return false;
-    const adb = require("./adb-switch") as typeof import("./adb-switch");
-    const { loadOrCreateAdbKey } = require("./adb-client") as typeof import("./adb-client");
-    try {
+  async setInputMethod(method: InputMethod): Promise<void> {
+    await this.setStoreValue(STORE_INPUT_METHOD, method);
+    this.logToReport(`Input switching method: ${method}`);
+  }
+
+  /** Android TVs: through PlayTv, the way the chosen method says. */
+  private async switchAndroidInput(inputId: string, label: string, method = this.getInputMethod()): Promise<void> {
+    if (method === "adb") {
+      const adb = require("./adb-switch") as typeof import("./adb-switch");
+      const { loadOrCreateAdbKey } = require("./adb-client") as typeof import("./adb-client");
       const key = loadOrCreateAdbKey(adb.ADB_KEY_PATH, adb.ADB_KEY_NAME);
-      const result = await adb.switchInputOverAdb({ host: this.deviceSettings.ipAddress, key, inputId: input.id });
-      this.logToReport(`Sent: input ${input.label} (${input.id}) over ADB, ${result.method}: ${result.output.split("\n")[0]}`);
-      return true;
-    } catch (err) {
-      const code = (err as { code?: string }).code;
-      // The TV answered but couldn't start the input: that's worth seeing, and trying JointSpace still makes sense.
-      this.logToReport(`Switching ${input.label} over ADB failed (${code ?? "error"}): ${(err as Error).message}`);
-      if (code !== "protocol") this.adbUnavailableUntil = Date.now() + 10 * 60_000;
-      return false;
+      try {
+        const output = await adb.switchInputOverAdb({ host: this.deviceSettings.ipAddress, key, inputId });
+        this.logToReport(`Sent: input ${label} (${inputId}) over ADB: ${output.split("\n").pop()}`);
+      } catch (err) {
+        this.logToReport(`Switching ${label} over ADB failed: ${(err as Error).message}`);
+        throw new Error(this.homey.__("error.input_adb_failed", { error: (err as Error).message }));
+      }
+      return;
     }
+    await this.api.launchActivity(inputIntent(inputId, method));
+    this.logToReport(`Sent: input ${label} (${inputId}) via ${method}`);
   }
 
   async sendGoogleAssistantSearch(query: string): Promise<void> {

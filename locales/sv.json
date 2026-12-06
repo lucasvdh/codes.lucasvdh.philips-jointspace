@@ -39,7 +39,8 @@
     "protocol_error": "Anslutningen till TV:n återställdes. Försök igen. Om problemet kvarstår starta om TV:n helt.",
     "https_unavailable_for_pair": "Din TV kräver parning via HTTPS, men dess HTTPS-tjänst svarar inte. Detta är ett känt problem på vissa Philips-firmware. Dra ur TV:ns kontakt i 30 sekunder, sätt i den igen och försök igen.",
     "pairing_rejected": "TV:n avvisade parkopplingsbegäran (__reason__). Försök igen. Om det fortsätter, gör en strömcykel av TV:n och skapa ett ärende med detta meddelande.",
-    "source_switch_unsupported": "Den här TV:n tillåter inte byte till __source__ via sitt API."
+    "source_switch_unsupported": "Den här TV:n tillåter inte byte till __source__ via sitt API.",
+    "input_adb_failed": "Switching over ADB didn't work: __error__. Check that USB debugging is still on and that the TV trusts Homey (Scan inputs)."
   },
   "warning": {
     "tv_not_responding": "TV:n svarar inte. Det är normalt när den är avstängd eller i viloläge."

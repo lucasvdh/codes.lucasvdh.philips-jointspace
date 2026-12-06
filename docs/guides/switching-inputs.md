@@ -96,6 +96,16 @@ TvInputHardwareInfo {id=6, type=9, …, hdmi_port=2, …}
 
 means that `com.mediatek.tvinput/.hdmi.HDMIInputService/HW6` is HDMI 2.
 
+## If the TV doesn't switch
+
+Newer Philips Google TVs (2023 and later) accept the request but don't switch: the TV app on those models doesn't act on the intent that works on older TVs. On the **Inputs** page, **How to switch** offers other ways; pick one and press **Test** on an input:
+
+* **Philips API (standard):** what works on 2019-2022 TVs.
+* **Philips API, variant 2 and 3:** the same request in other forms, to find out what newer TVs take.
+* **ADB:** the way that works on 2023 Google TVs. The Philips API can't send it, so it goes over Android's debugging connection. USB debugging has to stay on, and the inputs need to be scanned first so the TV trusts Homey.
+
+If one works on your TV, please say so in [issue #105](https://github.com/lucasvdh/codes.lucasvdh.philips-jointspace/issues/105), with your TV's model.
+
 ## Flow cards
 
 * **Switch to input** (action): switches to one of the TV's inputs. It lists the inputs from the settings page, or the TV's own sources on older TVs.

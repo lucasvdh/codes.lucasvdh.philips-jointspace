@@ -153,6 +153,17 @@
       <button type="button" class="homey-button-transparent" id="discard" data-i18n="settings.discard">Discard changes</button>
     </div>
 
+    <div class="homey-form-group" style="margin-top:20px">
+      <label class="homey-form-label" for="input-method" data-i18n="settings.method_label">How to switch</label>
+      <select class="homey-form-select" id="input-method">
+        <option value="selecturi" data-i18n="settings.method_selecturi">Philips API (standard)</option>
+        <option value="selecturi-plain" data-i18n="settings.method_selecturi_plain">Philips API, variant 2</option>
+        <option value="view-extra" data-i18n="settings.method_view_extra">Philips API, variant 3</option>
+        <option value="adb" data-i18n="settings.method_adb">ADB (USB debugging stays on)</option>
+      </select>
+      <span class="hs-hint" data-i18n="settings.method_hint">If Test does nothing on your TV, try the next method. Newer Google TVs may only switch over ADB.</span>
+    </div>
+
     <p class="hs-nav-title" style="margin-top:24px" data-i18n="settings.more_title">More</p>
     <ul class="hs-nav-list">
       <li><button type="button" class="hs-nav-row hy-nostyle" data-go="adb-inputs">
@@ -539,6 +550,7 @@
       draft = { origin: data.origin, inputs: clone(data.inputs) };
       $('not-android').hidden = !!data.android;
       $('inputs-form').hidden = !data.android;
+      $('input-method').value = data.method || 'selecturi';
       renderInputs();
     }
 
@@ -565,6 +577,15 @@
         notice($('inputs-notice'), 'success', message);
       });
     }
+
+    $('input-method').addEventListener('change', function () {
+      var select = this;
+      Homey.api('PUT', '/inputs', { deviceId: device.id, method: select.value }, function (err, data) {
+        if (err) { notice($('inputs-notice'), 'error', errorText(err)); select.value = saved.method || 'selecturi'; return; }
+        saved.method = data.method;
+        notice($('inputs-notice'), 'success', t('settings.method_saved'));
+      });
+    });
 
     $('save').addEventListener('click', function () {
       save({ origin: draft.origin, inputs: draft.inputs }, t('settings.saved'));

@@ -39,7 +39,8 @@
     "protocol_error": "La connessione alla TV è stata ripristinata. Riprova. Se il problema persiste, riavvia completamente la TV.",
     "https_unavailable_for_pair": "La tua TV richiede l'abbinamento tramite HTTPS, ma il servizio HTTPS non risponde. È un problema noto su alcuni firmware Philips. Stacca la TV dalla corrente per 30 secondi, ricollegala e riprova.",
     "pairing_rejected": "Il televisore ha rifiutato la richiesta di associazione (__reason__). Riprova. Se continua a succedere, scollega il televisore dalla corrente e apri una segnalazione con questo messaggio.",
-    "source_switch_unsupported": "Questo televisore non consente di passare a __source__ tramite la sua API."
+    "source_switch_unsupported": "Questo televisore non consente di passare a __source__ tramite la sua API.",
+    "input_adb_failed": "Switching over ADB didn't work: __error__. Check that USB debugging is still on and that the TV trusts Homey (Scan inputs)."
   },
   "warning": {
     "tv_not_responding": "Il televisore non risponde. È normale quando è spento o in standby."
