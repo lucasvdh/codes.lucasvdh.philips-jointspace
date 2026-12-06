@@ -13,6 +13,7 @@ import {
   AudioData,
   ChannelDbTv,
   ChannelList,
+  CurrentActivity,
   CurrentSource,
   InputKeyDescriptor,
   JointspaceConfig,
@@ -31,6 +32,7 @@ import {
   ScreenState,
   SourcesMap,
   SystemInfo,
+  TvContext,
 } from "./types";
 import {
   ForbiddenError,
@@ -572,6 +574,14 @@ export class JointspaceApi {
 
   async getCurrentSource(): Promise<CurrentSource> {
     return this.request<CurrentSource>({ method: "GET", path: "sources/current" });
+  }
+
+  async getCurrentActivity(): Promise<CurrentActivity> {
+    return this.request<CurrentActivity>({ method: "GET", path: "activities/current" });
+  }
+
+  async getContext(): Promise<TvContext> {
+    return this.request<TvContext>({ method: "GET", path: "context" });
   }
 
   async setSource(id: string): Promise<void> {

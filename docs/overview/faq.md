@@ -146,6 +146,14 @@ If your TV got a new IP from your router, you don't need to remove and re-pair t
 2. Tap the overflow menu (three dots) → **Repair**.
 3. The wizard runs the same discovery / IP-entry / authentication steps as a fresh pair, but applies the new IP and credentials to the existing device. Flows that reference the device keep working.
 
+### Selecting an HDMI source picks the wrong input
+
+Android Philips TVs have no API to list or select their inputs. The app opens the input directly, using the input id that belongs to the TV's chassis: `com.mediatek.tvinput/.hdmi.HDMIInputService/HW5` to `HW8` for HDMI 1 to 4 on most models, and `com.mediatek.tis/.HdmiInputService/HW2` to `HW5` on 2023 and newer models. The diagnostic report shows which ids the app uses for your TV.
+
+If your TV uses different ids, you can set them per HDMI port under the device's settings → **HDMI inputs (advanced)**. To find them, enable network debugging on the TV and run `adb shell dumpsys tv_input` from a computer: the lines with `HDMIInputService` (or `HdmiInputService`) and `hdmi_port=1` to `4` show the id of each port. Please also mention your TV model and the ids in a [GitHub issue](https://github.com/lucasvdh/codes.lucasvdh.philips-jointspace/issues), so the app can pick them automatically.
+
+The app can't tell which HDMI input is playing: the TV only reports that an external input is active.
+
 ### How do I report a problem?
 
 The app's settings page (in the Homey app, under **Settings → Apps → Philips TV**) has a built-in **Diagnostic report** generator. Pick your TV from the list, click **Generate report**, and paste the output into a new [GitHub issue](https://github.com/lucasvdh/codes.lucasvdh.philips-jointspace/issues). If the TV isn't paired yet, try pairing once, then switch to the **By IP address** tab and run a probe against the TV's IP. That report includes what happened during your pairing attempt and sends a test pairing request, so a PIN may appear on the TV.

@@ -1990,6 +1990,139 @@
               "value": 0
             }
           ]
+        },
+        {
+          "type": "group",
+          "label": {
+            "en": "HDMI inputs (advanced)",
+            "nl": "HDMI-ingangen (geavanceerd)",
+            "de": "HDMI-Eingänge (erweitert)",
+            "fr": "Entrées HDMI (avancé)",
+            "it": "Ingressi HDMI (avanzato)",
+            "sv": "HDMI-ingångar (avancerat)",
+            "no": "HDMI-innganger (avansert)",
+            "es": "Entradas HDMI (avanzado)",
+            "da": "HDMI-indgange (avanceret)",
+            "pl": "Wejścia HDMI (zaawansowane)"
+          },
+          "children": [
+            {
+              "id": "hdmi1InputId",
+              "type": "text",
+              "label": {
+                "en": "HDMI 1 input id",
+                "nl": "Input-id HDMI 1",
+                "de": "Eingangs-ID HDMI 1",
+                "fr": "ID d'entrée HDMI 1",
+                "it": "ID ingresso HDMI 1",
+                "sv": "Ingångs-id HDMI 1",
+                "no": "Inngangs-id HDMI 1",
+                "es": "ID de entrada HDMI 1",
+                "da": "Indgangs-id HDMI 1",
+                "pl": "ID wejścia HDMI 1"
+              },
+              "value": "",
+              "hint": {
+                "en": "Only for Android TVs, and only if selecting this HDMI input picks the wrong one. Leave empty to use the id the app derives from the TV's model, which the diagnostic report shows. The TV's input ids are listed by 'adb shell dumpsys tv_input'.",
+                "nl": "Alleen voor Android-tv's, en alleen als het kiezen van deze HDMI-ingang de verkeerde kiest. Laat leeg om de id te gebruiken die de app afleidt uit het model van de tv; die staat in het diagnoserapport. De input-id's van de tv toon je met 'adb shell dumpsys tv_input'.",
+                "de": "Nur für Android-Fernseher und nur, wenn bei der Auswahl dieses HDMI-Eingangs der falsche gewählt wird. Leer lassen, um die ID zu verwenden, die die App aus dem Modell des Fernsehers ableitet; sie steht im Diagnosebericht. Die Eingangs-IDs des Fernsehers zeigt 'adb shell dumpsys tv_input'.",
+                "fr": "Uniquement pour les téléviseurs Android, et seulement si la sélection de cette entrée HDMI choisit la mauvaise. Laissez vide pour utiliser l'identifiant que l'application déduit du modèle du téléviseur ; il figure dans le rapport de diagnostic. Les identifiants d'entrée du téléviseur sont listés par 'adb shell dumpsys tv_input'.",
+                "it": "Solo per i televisori Android, e solo se selezionando questo ingresso HDMI viene scelto quello sbagliato. Lascia vuoto per usare l'id che l'app ricava dal modello del televisore; è riportato nel rapporto diagnostico. Gli id degli ingressi del televisore sono elencati da 'adb shell dumpsys tv_input'.",
+                "sv": "Endast för Android-TV, och endast om fel ingång väljs när du väljer denna HDMI-ingång. Lämna tomt för att använda det id som appen härleder från TV:ns modell; det visas i diagnosrapporten. TV:ns ingångs-id listas av 'adb shell dumpsys tv_input'.",
+                "no": "Kun for Android-TV-er, og bare hvis valg av denne HDMI-inngangen velger feil inngang. La stå tomt for å bruke id-en appen utleder fra TV-modellen; den står i diagnoserapporten. TV-ens inngangs-id-er vises med 'adb shell dumpsys tv_input'.",
+                "es": "Solo para televisores Android, y solo si al seleccionar esta entrada HDMI se elige la equivocada. Déjalo vacío para usar el id que la app deduce del modelo del televisor; aparece en el informe de diagnóstico. Los id de entrada del televisor se listan con 'adb shell dumpsys tv_input'.",
+                "da": "Kun til Android-tv, og kun hvis valg af denne HDMI-indgang vælger den forkerte. Lad feltet være tomt for at bruge det id, appen udleder af tv'ets model; det står i diagnoserapporten. Tv'ets indgangs-id'er vises med 'adb shell dumpsys tv_input'.",
+                "pl": "Tylko dla telewizorów z Androidem i tylko wtedy, gdy wybranie tego wejścia HDMI wybiera niewłaściwe. Pozostaw puste, aby użyć identyfikatora, który aplikacja ustala na podstawie modelu telewizora; jest on podany w raporcie diagnostycznym. Identyfikatory wejść telewizora wyświetla 'adb shell dumpsys tv_input'."
+              }
+            },
+            {
+              "id": "hdmi2InputId",
+              "type": "text",
+              "label": {
+                "en": "HDMI 2 input id",
+                "nl": "Input-id HDMI 2",
+                "de": "Eingangs-ID HDMI 2",
+                "fr": "ID d'entrée HDMI 2",
+                "it": "ID ingresso HDMI 2",
+                "sv": "Ingångs-id HDMI 2",
+                "no": "Inngangs-id HDMI 2",
+                "es": "ID de entrada HDMI 2",
+                "da": "Indgangs-id HDMI 2",
+                "pl": "ID wejścia HDMI 2"
+              },
+              "value": "",
+              "hint": {
+                "en": "Only for Android TVs, and only if selecting this HDMI input picks the wrong one. Leave empty to use the id the app derives from the TV's model, which the diagnostic report shows. The TV's input ids are listed by 'adb shell dumpsys tv_input'.",
+                "nl": "Alleen voor Android-tv's, en alleen als het kiezen van deze HDMI-ingang de verkeerde kiest. Laat leeg om de id te gebruiken die de app afleidt uit het model van de tv; die staat in het diagnoserapport. De input-id's van de tv toon je met 'adb shell dumpsys tv_input'.",
+                "de": "Nur für Android-Fernseher und nur, wenn bei der Auswahl dieses HDMI-Eingangs der falsche gewählt wird. Leer lassen, um die ID zu verwenden, die die App aus dem Modell des Fernsehers ableitet; sie steht im Diagnosebericht. Die Eingangs-IDs des Fernsehers zeigt 'adb shell dumpsys tv_input'.",
+                "fr": "Uniquement pour les téléviseurs Android, et seulement si la sélection de cette entrée HDMI choisit la mauvaise. Laissez vide pour utiliser l'identifiant que l'application déduit du modèle du téléviseur ; il figure dans le rapport de diagnostic. Les identifiants d'entrée du téléviseur sont listés par 'adb shell dumpsys tv_input'.",
+                "it": "Solo per i televisori Android, e solo se selezionando questo ingresso HDMI viene scelto quello sbagliato. Lascia vuoto per usare l'id che l'app ricava dal modello del televisore; è riportato nel rapporto diagnostico. Gli id degli ingressi del televisore sono elencati da 'adb shell dumpsys tv_input'.",
+                "sv": "Endast för Android-TV, och endast om fel ingång väljs när du väljer denna HDMI-ingång. Lämna tomt för att använda det id som appen härleder från TV:ns modell; det visas i diagnosrapporten. TV:ns ingångs-id listas av 'adb shell dumpsys tv_input'.",
+                "no": "Kun for Android-TV-er, og bare hvis valg av denne HDMI-inngangen velger feil inngang. La stå tomt for å bruke id-en appen utleder fra TV-modellen; den står i diagnoserapporten. TV-ens inngangs-id-er vises med 'adb shell dumpsys tv_input'.",
+                "es": "Solo para televisores Android, y solo si al seleccionar esta entrada HDMI se elige la equivocada. Déjalo vacío para usar el id que la app deduce del modelo del televisor; aparece en el informe de diagnóstico. Los id de entrada del televisor se listan con 'adb shell dumpsys tv_input'.",
+                "da": "Kun til Android-tv, og kun hvis valg af denne HDMI-indgang vælger den forkerte. Lad feltet være tomt for at bruge det id, appen udleder af tv'ets model; det står i diagnoserapporten. Tv'ets indgangs-id'er vises med 'adb shell dumpsys tv_input'.",
+                "pl": "Tylko dla telewizorów z Androidem i tylko wtedy, gdy wybranie tego wejścia HDMI wybiera niewłaściwe. Pozostaw puste, aby użyć identyfikatora, który aplikacja ustala na podstawie modelu telewizora; jest on podany w raporcie diagnostycznym. Identyfikatory wejść telewizora wyświetla 'adb shell dumpsys tv_input'."
+              }
+            },
+            {
+              "id": "hdmi3InputId",
+              "type": "text",
+              "label": {
+                "en": "HDMI 3 input id",
+                "nl": "Input-id HDMI 3",
+                "de": "Eingangs-ID HDMI 3",
+                "fr": "ID d'entrée HDMI 3",
+                "it": "ID ingresso HDMI 3",
+                "sv": "Ingångs-id HDMI 3",
+                "no": "Inngangs-id HDMI 3",
+                "es": "ID de entrada HDMI 3",
+                "da": "Indgangs-id HDMI 3",
+                "pl": "ID wejścia HDMI 3"
+              },
+              "value": "",
+              "hint": {
+                "en": "Only for Android TVs, and only if selecting this HDMI input picks the wrong one. Leave empty to use the id the app derives from the TV's model, which the diagnostic report shows. The TV's input ids are listed by 'adb shell dumpsys tv_input'.",
+                "nl": "Alleen voor Android-tv's, en alleen als het kiezen van deze HDMI-ingang de verkeerde kiest. Laat leeg om de id te gebruiken die de app afleidt uit het model van de tv; die staat in het diagnoserapport. De input-id's van de tv toon je met 'adb shell dumpsys tv_input'.",
+                "de": "Nur für Android-Fernseher und nur, wenn bei der Auswahl dieses HDMI-Eingangs der falsche gewählt wird. Leer lassen, um die ID zu verwenden, die die App aus dem Modell des Fernsehers ableitet; sie steht im Diagnosebericht. Die Eingangs-IDs des Fernsehers zeigt 'adb shell dumpsys tv_input'.",
+                "fr": "Uniquement pour les téléviseurs Android, et seulement si la sélection de cette entrée HDMI choisit la mauvaise. Laissez vide pour utiliser l'identifiant que l'application déduit du modèle du téléviseur ; il figure dans le rapport de diagnostic. Les identifiants d'entrée du téléviseur sont listés par 'adb shell dumpsys tv_input'.",
+                "it": "Solo per i televisori Android, e solo se selezionando questo ingresso HDMI viene scelto quello sbagliato. Lascia vuoto per usare l'id che l'app ricava dal modello del televisore; è riportato nel rapporto diagnostico. Gli id degli ingressi del televisore sono elencati da 'adb shell dumpsys tv_input'.",
+                "sv": "Endast för Android-TV, och endast om fel ingång väljs när du väljer denna HDMI-ingång. Lämna tomt för att använda det id som appen härleder från TV:ns modell; det visas i diagnosrapporten. TV:ns ingångs-id listas av 'adb shell dumpsys tv_input'.",
+                "no": "Kun for Android-TV-er, og bare hvis valg av denne HDMI-inngangen velger feil inngang. La stå tomt for å bruke id-en appen utleder fra TV-modellen; den står i diagnoserapporten. TV-ens inngangs-id-er vises med 'adb shell dumpsys tv_input'.",
+                "es": "Solo para televisores Android, y solo si al seleccionar esta entrada HDMI se elige la equivocada. Déjalo vacío para usar el id que la app deduce del modelo del televisor; aparece en el informe de diagnóstico. Los id de entrada del televisor se listan con 'adb shell dumpsys tv_input'.",
+                "da": "Kun til Android-tv, og kun hvis valg af denne HDMI-indgang vælger den forkerte. Lad feltet være tomt for at bruge det id, appen udleder af tv'ets model; det står i diagnoserapporten. Tv'ets indgangs-id'er vises med 'adb shell dumpsys tv_input'.",
+                "pl": "Tylko dla telewizorów z Androidem i tylko wtedy, gdy wybranie tego wejścia HDMI wybiera niewłaściwe. Pozostaw puste, aby użyć identyfikatora, który aplikacja ustala na podstawie modelu telewizora; jest on podany w raporcie diagnostycznym. Identyfikatory wejść telewizora wyświetla 'adb shell dumpsys tv_input'."
+              }
+            },
+            {
+              "id": "hdmi4InputId",
+              "type": "text",
+              "label": {
+                "en": "HDMI 4 input id",
+                "nl": "Input-id HDMI 4",
+                "de": "Eingangs-ID HDMI 4",
+                "fr": "ID d'entrée HDMI 4",
+                "it": "ID ingresso HDMI 4",
+                "sv": "Ingångs-id HDMI 4",
+                "no": "Inngangs-id HDMI 4",
+                "es": "ID de entrada HDMI 4",
+                "da": "Indgangs-id HDMI 4",
+                "pl": "ID wejścia HDMI 4"
+              },
+              "value": "",
+              "hint": {
+                "en": "Only for Android TVs, and only if selecting this HDMI input picks the wrong one. Leave empty to use the id the app derives from the TV's model, which the diagnostic report shows. The TV's input ids are listed by 'adb shell dumpsys tv_input'.",
+                "nl": "Alleen voor Android-tv's, en alleen als het kiezen van deze HDMI-ingang de verkeerde kiest. Laat leeg om de id te gebruiken die de app afleidt uit het model van de tv; die staat in het diagnoserapport. De input-id's van de tv toon je met 'adb shell dumpsys tv_input'.",
+                "de": "Nur für Android-Fernseher und nur, wenn bei der Auswahl dieses HDMI-Eingangs der falsche gewählt wird. Leer lassen, um die ID zu verwenden, die die App aus dem Modell des Fernsehers ableitet; sie steht im Diagnosebericht. Die Eingangs-IDs des Fernsehers zeigt 'adb shell dumpsys tv_input'.",
+                "fr": "Uniquement pour les téléviseurs Android, et seulement si la sélection de cette entrée HDMI choisit la mauvaise. Laissez vide pour utiliser l'identifiant que l'application déduit du modèle du téléviseur ; il figure dans le rapport de diagnostic. Les identifiants d'entrée du téléviseur sont listés par 'adb shell dumpsys tv_input'.",
+                "it": "Solo per i televisori Android, e solo se selezionando questo ingresso HDMI viene scelto quello sbagliato. Lascia vuoto per usare l'id che l'app ricava dal modello del televisore; è riportato nel rapporto diagnostico. Gli id degli ingressi del televisore sono elencati da 'adb shell dumpsys tv_input'.",
+                "sv": "Endast för Android-TV, och endast om fel ingång väljs när du väljer denna HDMI-ingång. Lämna tomt för att använda det id som appen härleder från TV:ns modell; det visas i diagnosrapporten. TV:ns ingångs-id listas av 'adb shell dumpsys tv_input'.",
+                "no": "Kun for Android-TV-er, og bare hvis valg av denne HDMI-inngangen velger feil inngang. La stå tomt for å bruke id-en appen utleder fra TV-modellen; den står i diagnoserapporten. TV-ens inngangs-id-er vises med 'adb shell dumpsys tv_input'.",
+                "es": "Solo para televisores Android, y solo si al seleccionar esta entrada HDMI se elige la equivocada. Déjalo vacío para usar el id que la app deduce del modelo del televisor; aparece en el informe de diagnóstico. Los id de entrada del televisor se listan con 'adb shell dumpsys tv_input'.",
+                "da": "Kun til Android-tv, og kun hvis valg af denne HDMI-indgang vælger den forkerte. Lad feltet være tomt for at bruge det id, appen udleder af tv'ets model; det står i diagnoserapporten. Tv'ets indgangs-id'er vises med 'adb shell dumpsys tv_input'.",
+                "pl": "Tylko dla telewizorów z Androidem i tylko wtedy, gdy wybranie tego wejścia HDMI wybiera niewłaściwe. Pozostaw puste, aby użyć identyfikatora, który aplikacja ustala na podstawie modelu telewizora; jest on podany w raporcie diagnostycznym. Identyfikatory wejść telewizora wyświetla 'adb shell dumpsys tv_input'."
+              }
+            }
+          ]
         }
       ]
     }

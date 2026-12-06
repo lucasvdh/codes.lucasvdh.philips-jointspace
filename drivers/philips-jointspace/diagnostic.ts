@@ -4,7 +4,8 @@ import { JointspaceApi } from "./jointspace-api";
 import { analyseReport } from "./diagnostic-analysis";
 import { ActivityEntry, activityLog, commandScope, deviceScope, PAIRING_SCOPE } from "./activity-log";
 import { PAIR_DEVICE_INFO, probeTransport } from "./pairing-logic";
-import { extractOsType, extractPairingType, extractSecuredTransport } from "./quirks";
+import { decryptSystemField, extractOsType, extractPairingType, extractSecuredTransport } from "./quirks";
+import { defaultHdmiInputId, HDMI_PORTS, hdmiInputScheme } from "./hdmi-inputs";
 import { PairingStatus } from "./enums";
 import {
   currentAmbilightMode,
@@ -452,6 +453,18 @@ async function runProbes(api: JointspaceApi, onProgress?: ProgressCallback): Pro
       endpoint: "sources/current",
       runner: async () => ({ result: await api.getCurrentSource() }),
     },
+    {
+      label: "Context",
+      method: "GET",
+      endpoint: "context",
+      runner: async () => ({ result: await api.getContext() }),
+    },
+    {
+      label: "Current activity",
+      method: "GET",
+      endpoint: "activities/current",
+      runner: async () => ({ result: await api.getCurrentActivity() }),
+    },
   ];
   const listProbes = await Promise.all(
     listSpecs.map((p) => runProbe(p.label, p.method, p.endpoint, p.runner)),
@@ -647,7 +660,14 @@ export function renderMarkdown(report: DiagnosticReport): string {
     lines.push("");
     lines.push(`- Name: ${system.name ?? "-"}`);
     lines.push(`- API version: ${system.api_version ? `${system.api_version.Major}.${system.api_version.Minor}.${system.api_version.Patch}` : "-"}`);
+    const softwareVersion = decryptSystemField(system.softwareversion_encrypted) ?? system.softwareversion ?? null;
+    lines.push(`- Software version: ${softwareVersion ?? "-"}`);
     lines.push(`- OS type: ${extractOsType(system) ?? "-"}`);
+    if (extractOsType(system)?.startsWith("MSAF_")) {
+      const scheme = hdmiInputScheme(softwareVersion);
+      const ids = HDMI_PORTS.map((port) => `HDMI ${port} = \`${defaultHdmiInputId(port, scheme)}\``).join(", ");
+      lines.push(`- HDMI input ids (derived from the software version, unless set in the device settings): ${ids}`);
+    }
     lines.push(`- Pairing type: ${extractPairingType(system) ?? "none"}`);
     lines.push(`- Secured transport advertised: ${extractSecuredTransport(system) ? "yes" : "no"}`);
     if (features) lines.push(`- System features: \`${JSON.stringify(features)}\``);

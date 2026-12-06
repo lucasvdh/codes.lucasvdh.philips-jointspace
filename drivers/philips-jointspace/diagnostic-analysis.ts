@@ -181,8 +181,8 @@ function analysePairedReport(probes: AnalysableProbe[]): Finding[] {
       title: "The TV refuses access to its input sources",
       detail:
         "The sources endpoint returns HTTP 403, so this TV does not allow switching inputs (HDMI, ...) through " +
-        "its API. On Android TVs the app falls back to Google Assistant; TVs without Google Assistant cannot " +
-        "switch sources from Homey.",
+        "it. Android TVs switch by opening the HDMI input directly instead; other TVs cannot switch sources " +
+        "from Homey.",
     });
   }
   if (forbidden("applications")) {

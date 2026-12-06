@@ -232,3 +232,11 @@ export type SourcesMap = Record<string, { name?: string }>;
 export interface CurrentSource {
   id: string;
 }
+
+/** level1 is "WatchExtension" while an HDMI input plays, "NA" in apps and the launcher. */
+export interface TvContext {
+  level1?: string;
+  level2?: string;
+  level3?: string;
+  data?: string;
+}

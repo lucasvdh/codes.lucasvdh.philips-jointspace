@@ -5,7 +5,8 @@ import Homey from "homey";
 import { JointspaceApi } from "./jointspace-api";
 import { StatePoller, StateChangeListener, StateChangeSource } from "./state-poller";
 import { AmbilightConfigurations, ambilightModeFromConfiguration, AmbilightModeKey } from "./enums";
-import { extractCanonicalId, extractSystemMetadata, featureCapabilities, isUnstableCanonicalId, extractTransportConfig, osHasAmbilightModeQuirk, osPollIntervalMs, osRequiresHttpsForAuthenticatedEndpoints, osSupportsGoogleAssistant } from "./quirks";
+import { decryptSystemField, extractCanonicalId, extractSystemMetadata, featureCapabilities, isUnstableCanonicalId, extractTransportConfig, osHasAmbilightModeQuirk, osPollIntervalMs, osRequiresHttpsForAuthenticatedEndpoints, osSupportsGoogleAssistant } from "./quirks";
+import { defaultHdmiInputId, hdmiInputScheme, hdmiPortFromLabel, selectInputIntent } from "./hdmi-inputs";
 import {
   AmbiHueState,
   AmbilightConfiguration,
@@ -57,6 +58,10 @@ interface DeviceSettings {
   port?: number;
   volumeMax?: number;
   volumeMin?: number;
+  hdmi1InputId?: string;
+  hdmi2InputId?: string;
+  hdmi3InputId?: string;
+  hdmi4InputId?: string;
 }
 
 interface SimplifiedApplication {
@@ -144,6 +149,7 @@ const STORE_PAIRING_TYPE = "pairingType";
 const STORE_LAST_AMBILIGHT_MODE = "lastSetAmbilightMode";
 const STORE_SCREEN_STATE_SUPPORTED = "screenStateSupported";
 const STORE_CURRENT_SOURCE_SUPPORTED = "currentSourceSupported";
+const STORE_SOFTWARE_VERSION = "softwareVersion";
 const STORE_CREDENTIALS = "credentials";
 const STORE_CANONICAL_ID = "canonicalId";
 const STORE_WAKE_MACS = "wakeMacs";
@@ -464,30 +470,48 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
   }
 
   /**
-   * Source-select with dual strategy: try the proper /sources/current
-   * endpoint first (legacy TVs honour this), fall back to a Google
-   * Assistant search by name for Android TVs where /sources is not
-   * exposed.
-   *
-   * `label` comes from the action dropdown ("HDMI 1", "HDMI 2", ...).
-   * We derive the legacy source ID by lowercasing and stripping spaces:
-   * "HDMI 1" -> "hdmi1".
+   * `label` comes from the action dropdown ("HDMI 1", ...). Legacy TVs take
+   * /sources/current ("HDMI 1" -> "hdmi1"); Android TVs have no /sources, so
+   * PlayTv gets the input's passthrough URI. Google Assistant is the last resort.
    */
   async selectSource(label: string): Promise<void> {
-    const sourceId = label.toLowerCase().replace(/\s+/g, "");
-    try {
-      await this.api.setSource(sourceId);
-      this.log(`Switched source to ${label} via /sources/current`);
-      return;
-    } catch (err) {
-      const osType = this.getStoreValue(STORE_OS_TYPE) as string | null;
-      if (!osSupportsGoogleAssistant(osType)) {
-        this.log(`/sources/current failed for ${label} and osType=${osType} has no Google Assistant fallback:`, (err as Error).message);
-        throw new Error(this.homey.__("error.source_switch_unsupported", { source: label }));
+    const osType = this.getStoreValue(STORE_OS_TYPE) as string | null;
+    const port = hdmiPortFromLabel(label);
+    const sourcesMissing = this.getStoreValue(STORE_CURRENT_SOURCE_SUPPORTED) === false;
+
+    if (!sourcesMissing || port === null || !osType?.startsWith("MSAF_")) {
+      try {
+        await this.api.setSource(label.toLowerCase().replace(/\s+/g, ""));
+        this.logToReport(`Sent: source ${label} via /sources/current`);
+        return;
+      } catch (err) {
+        this.log(`/sources/current failed for ${label}:`, (err as Error).message);
       }
-      this.log(`/sources/current failed for ${label}, falling back to GA search:`, (err as Error).message);
     }
+
+    if (port !== null && osType?.startsWith("MSAF_")) {
+      const inputId = this.hdmiInputId(port);
+      try {
+        await this.api.launchActivity(selectInputIntent(inputId));
+        this.logToReport(`Sent: source ${label} (${inputId})`);
+        return;
+      } catch (err) {
+        this.log(`Selecting ${inputId} failed:`, (err as Error).message);
+      }
+    }
+
+    if (!osSupportsGoogleAssistant(osType)) {
+      throw new Error(this.homey.__("error.source_switch_unsupported", { source: label }));
+    }
+    this.log(`Falling back to a Google Assistant search for ${label}`);
     await this.sendGoogleAssistantSearch(label);
+  }
+
+  /** The input id the user set for this HDMI port, or the one derived from the chassis. */
+  hdmiInputId(port: number): string {
+    const override = (this.getSetting(`hdmi${port}InputId`) as string | null)?.trim();
+    if (override) return override;
+    return defaultHdmiInputId(port, hdmiInputScheme(this.getStoreValue(STORE_SOFTWARE_VERSION) as string | null));
   }
 
   async sendGoogleAssistantSearch(query: string): Promise<void> {
@@ -995,6 +1019,10 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
       await this.setStoreValue(STORE_OS_TYPE, osType);
       await this.setStoreValue(STORE_NOTIFY_CHANGE_SUPPORTED, notifyChangeSupported);
       await this.setStoreValue(STORE_PAIRING_TYPE, pairingType);
+      await this.setStoreValue(
+        STORE_SOFTWARE_VERSION,
+        decryptSystemField(system.softwareversion_encrypted) ?? system.softwareversion ?? null,
+      );
       await this.backfillCanonicalId(system);
       await this.setStoreValue(STORE_FEATURE_CAPABILITIES, featureCapabilities(system));
 
