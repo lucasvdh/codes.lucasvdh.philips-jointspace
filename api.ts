@@ -1,19 +1,22 @@
 import { randomUUID } from "crypto";
-import {
+import type {
   DiagnosticReport,
   DiscoverySnapshot,
   NetworkSnapshot,
   ProgressCallback,
-  generateDeviceReport,
-  generateIpReport,
-  renderMarkdown,
 } from "./drivers/philips-jointspace/diagnostic";
 import { JointspaceApi } from "./drivers/philips-jointspace/jointspace-api";
-import { uniqueByAddress } from "./drivers/philips-jointspace/diagnostic-analysis";
-import { AdbError, loadOrCreateAdbKey } from "./drivers/philips-jointspace/adb-client";
-import { runAdbCommand, scanTvInputs, ScanStage } from "./drivers/philips-jointspace/input-scan";
-import { AdbSnapshot, checkAdb, readAdbSnapshot } from "./drivers/philips-jointspace/adb-report";
+import type { ScanStage } from "./drivers/philips-jointspace/input-scan";
+import type { AdbSnapshot } from "./drivers/philips-jointspace/adb-report";
 import { InputList, sanitizeInputs, TvInput } from "./drivers/philips-jointspace/tv-inputs";
+
+// Loaded on first use: only the settings page needs them, and every module loaded stays in memory.
+const diagnostic = () => require("./drivers/philips-jointspace/diagnostic") as typeof import("./drivers/philips-jointspace/diagnostic");
+const diagnosticAnalysis = () =>
+  require("./drivers/philips-jointspace/diagnostic-analysis") as typeof import("./drivers/philips-jointspace/diagnostic-analysis");
+const adbClient = () => require("./drivers/philips-jointspace/adb-client") as typeof import("./drivers/philips-jointspace/adb-client");
+const inputScan = () => require("./drivers/philips-jointspace/input-scan") as typeof import("./drivers/philips-jointspace/input-scan");
+const adbReport = () => require("./drivers/philips-jointspace/adb-report") as typeof import("./drivers/philips-jointspace/adb-report");
 
 const DRIVER_ID = "philips-jointspace";
 
@@ -84,7 +87,7 @@ function findDevice<T extends DeviceLite = DeviceLite>(homey: any, deviceId: unk
 }
 
 function adbKey() {
-  return loadOrCreateAdbKey(ADB_KEY_PATH, ADB_KEY_NAME);
+  return adbClient().loadOrCreateAdbKey(ADB_KEY_PATH, ADB_KEY_NAME);
 }
 
 /** The TV to talk ADB to: a paired TV's IP address, or an IP address typed on the settings page. */
@@ -104,7 +107,7 @@ async function adbForReport(host: string | undefined, onProgress: ProgressCallba
   if (!host) return undefined;
   onProgress("Reading the TV over ADB…");
   try {
-    return await readAdbSnapshot({ host, key: adbKey() });
+    return await adbReport().readAdbSnapshot({ host, key: adbKey() });
   } catch (err) {
     return { status: "error", message: (err as Error).message };
   }
@@ -128,7 +131,7 @@ function runAdbInBackground(
       const result = await work((stage) => emit(EVENT_ADB_PROGRESS, { stage, message: SCAN_MESSAGES[stage] }));
       emit(EVENT_ADB_COMPLETE, result);
     } catch (err) {
-      const code = err instanceof AdbError ? err.code : "error";
+      const code = err instanceof adbClient().AdbError ? (err as { code: string }).code : "error";
       homey.app?.log?.(`${label} of ${host} failed (${code}): ${(err as Error).message}`);
       emit(EVENT_ADB_ERROR, { code, message: (err as Error).message ?? String(err) });
     }
@@ -174,7 +177,7 @@ module.exports = {
   async scanInputs({ homey, body }: ApiArgs & { body: { deviceId: string } }): Promise<{ runId: string }> {
     const host = adbHost(homey, { deviceId: body?.deviceId });
     return runAdbInBackground(homey, host, "Input scan", async (onStage) => {
-      const inputs = await scanTvInputs({ host, key: adbKey(), onStage });
+      const inputs = await inputScan().scanTvInputs({ host, key: adbKey(), onStage });
       homey.app?.log?.(`Input scan of ${host}: ${inputs.map((i) => `${i.label}=${i.id}`).join(", ")}`);
       return { inputs };
     });
@@ -182,14 +185,14 @@ module.exports = {
 
   /** Whether the TV trusts Homey over ADB; never shows a question on the TV. */
   async adbStatus({ homey, query }: ApiArgs & { query: { deviceId?: string; ip?: string } }) {
-    return checkAdb({ host: adbHost(homey, query), key: adbKey() });
+    return adbReport().checkAdb({ host: adbHost(homey, query), key: adbKey() });
   },
 
   /** Asks the TV to trust Homey over ADB, so reports can include what only ADB can read. */
   async adbConnect({ homey, body }: ApiArgs & { body: { deviceId?: string; ip?: string } }): Promise<{ runId: string }> {
     const host = adbHost(homey, body);
     return runAdbInBackground(homey, host, "ADB connection", async (onStage) => {
-      await runAdbCommand({ host, key: adbKey(), command: "echo ok", onStage });
+      await inputScan().runAdbCommand({ host, key: adbKey(), command: "echo ok", onStage });
       homey.app?.log?.(`ADB connection to ${host} works`);
       return {};
     });
@@ -230,7 +233,7 @@ module.exports = {
       onProgress("Collecting discovery cache…");
       const discovery = collectDiscovery(homey);
       const adb = device.isAndroidTv?.() ? await adbForReport(device.getSettings?.().ipAddress, onProgress) : undefined;
-      return generateDeviceReport({
+      return diagnostic().generateDeviceReport({
         device,
         adb,
         api: device.getJointspaceClient!(),
@@ -259,7 +262,7 @@ module.exports = {
       const discovery = collectDiscovery(homey);
       const adb = await adbForReport(ip, onProgress);
       const api = new JointspaceApi({ host: ip, apiVersion: 1, secured: false, port: 1925 });
-      return generateIpReport({
+      return diagnostic().generateIpReport({
         ip,
         adb,
         api,
@@ -300,7 +303,7 @@ function runInBackground(
   void (async () => {
     try {
       const report = await work(onProgress);
-      emit(EVENT_COMPLETE, { markdown: renderMarkdown(report) });
+      emit(EVENT_COMPLETE, { markdown: diagnostic().renderMarkdown(report) });
     } catch (err) {
       emit(EVENT_ERROR, { message: (err as Error).message ?? String(err) });
     }
@@ -340,11 +343,11 @@ function collectDiscovery(homey: any): DiscoverySnapshot | undefined {
     const mdns = homey.discovery.getStrategy("philips-tv-mdns").getDiscoveryResults();
     const ssdpArr = Object.values(ssdp) as Array<{ id: string; address: string }>;
     const mdnsArr = Object.values(mdns) as Array<{ id: string; address: string; name?: string }>;
-    const mdnsUnique = uniqueByAddress(mdnsArr);
+    const mdnsUnique = diagnosticAnalysis().uniqueByAddress(mdnsArr);
     return {
       ssdpResults: ssdpArr.length,
       mdnsResults: mdnsArr.length,
-      ssdpSample: uniqueByAddress(ssdpArr).slice(0, 5).map((r) => ({ id: r.id, address: r.address })),
+      ssdpSample: diagnosticAnalysis().uniqueByAddress(ssdpArr).slice(0, 5).map((r) => ({ id: r.id, address: r.address })),
       mdnsSample: mdnsUnique.slice(0, 5).map((r) => ({ id: r.id, address: r.address, name: r.name })),
       mdnsUniqueAddresses: mdnsUnique.length,
     };
