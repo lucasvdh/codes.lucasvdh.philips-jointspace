@@ -7,7 +7,7 @@ description: How the app switches inputs on Android Philips TVs, and how to set 
 On most Philips TVs the **Switch to input** card works without any setup. On Android Philips TVs it works best after you let Homey read the TV's inputs once, on the app's settings page. This page explains why, and how.
 
 {% hint style="info" %}
-**Short version:** open the Homey app → **Apps → Philips TV → Configure**, pick your TV under **Inputs**, follow the three steps and press **Scan inputs**. Afterwards you can turn debugging off again.
+**Short version:** turn on USB debugging on the TV, then in the Homey app go to **Apps → Philips TV → Configure → Inputs → Scan inputs** and confirm on the TV. Afterwards you can turn debugging off again.
 {% endhint %}
 
 ## Which TVs need this
@@ -57,7 +57,7 @@ ADB (Android Debug Bridge) is how developers connect a computer to an Android de
 
 1. **Turn on developer mode.** On the TV, open **Settings → All settings → About** (on some models **Settings → Device preferences → About**). Select **Build** seven times, until the TV says you are a developer.
 2. **Turn on debugging.** Go back to the settings, open **Developer options** and turn on **USB debugging**. If there is a **Network debugging** option, turn that on too. Homey connects over the network, on port 5555.
-3. **Scan.** In the Homey app, open **Apps → Philips TV → Configure**. Under **Inputs**, pick your TV and press **Scan inputs**.
+3. **Scan.** In the Homey app, go to **Apps → Philips TV → Configure** (pick the TV first if you have more than one), then **Inputs → Scan inputs**, and press **Scan inputs**.
 4. **Confirm on the TV.** The TV asks whether to allow USB debugging. Tick **Always allow from this computer** and choose **OK**. You have two minutes.
 5. **Check and save.** The page shows the inputs it found. HDMI ports with a device that announces itself over HDMI-CEC get its name, such as "HDMI 1 (SHIELD)". Rename them if you like ("Apple TV" instead of "HDMI 2"), press **Test** to see that each one switches the TV, and press **Save**.
 
@@ -81,7 +81,7 @@ While debugging is on, any device on your network that the TV trusts can control
 
 ### Adding input ids by hand
 
-If scanning isn't possible, you can read the ids with ADB on a computer and add them on the settings page with **+ Add an input by id**.
+If scanning isn't possible, you can read the ids with ADB on a computer and add them on the settings page with **Add an input by id**.
 
 1. Install the [Android platform tools](https://developer.android.com/tools/releases/platform-tools) on a computer and turn on debugging on the TV as above.
 2. Run `adb connect <TV IP address>` and confirm on the TV.

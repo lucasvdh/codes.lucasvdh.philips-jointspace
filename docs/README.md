@@ -1,25 +1,23 @@
 ---
-description: Learn about the Philips TV app for Homey
+description: Control and automate your Philips TV with Homey.
 cover: ../assets/images/xlarge.png
 coverY: 0
 ---
 
-# Welcome to Philips TV for Homey
+# Philips TV for Homey
 
-**Introducing the latest Philips TV app, designed to bring your Philips TV into your smart home ecosystem with** [**Homey**](https://homey.app)**.**
+This app connects Philips TVs to [Homey](https://homey.app). It talks to the TV over its local API (JointSpace), so it works without a cloud account.
 
-This app offers seamless integration between your TV and your Homey flows, giving you the ability to automate and control your TV like never before.
+What you can do with it:
 
-With this app, you can trigger flows based on changes on your TV, such as when an app opens, the source changes or the Ambilight mode switches. You can check the state of your TV in flows - power, current app, Ambilight, volume - and execute actions like turning the TV on, switching channel or source, opening an app or sending any remote-control key. On supported TVs you can also turn the screen off while audio keeps playing, and wake the TV with Wake-on-LAN.
+* **Control the TV:** power, volume, channels, inputs, apps, Ambilight, picture style, the screen, and every key on the remote.
+* **React to the TV in Flows:** when an app opens, the input or Ambilight changes, or the TV starts showing an external input.
+* **Check the TV's state in Flows:** whether it's on, which app is open, what it's showing.
 
-Experience a new level of convenience and control with the Philips TV app for Homey.
+It works with most Philips TVs from about 2014 onwards, both the older Linux (Saphi) models and the Android TVs. See [Features](overview/features.md) for the full list, and the [FAQ](overview/faq.md#will-this-app-work-with-my-tv) to check your TV.
 
+<table data-card-size="large" data-view="cards"><thead><tr><th></th><th></th><th data-hidden data-card-target data-type="content-ref"></th><th data-hidden data-card-cover data-type="files"></th></tr></thead><tbody><tr><td><strong>Homey App Store</strong></td><td>Install the app</td><td><a href="https://homey.app/a/codes.lucasvdh.philips-jointspace/">https://homey.app/a/codes.lucasvdh.philips-jointspace/</a></td><td><a href="../assets/images/large.png">large.png</a></td></tr><tr><td><strong>Source code</strong></td><td>The app on GitHub</td><td><a href="https://github.com/lucasvdh/codes.lucasvdh.philips-jointspace">https://github.com/lucasvdh/codes.lucasvdh.philips-jointspace</a></td><td><a href=".gitbook/assets/codes.lucasvdh.philips-jointspace.png">codes.lucasvdh.philips-jointspace.png</a></td></tr></tbody></table>
 
+## Not an official app
 
-<table data-card-size="large" data-view="cards"><thead><tr><th></th><th></th><th data-hidden data-card-target data-type="content-ref"></th><th data-hidden data-card-cover data-type="files"></th></tr></thead><tbody><tr><td><strong>Homey App Store</strong></td><td>Click here to open the Homey App Store</td><td><a href="https://homey.app/nl-nl/app/codes.lucasvdh.philips-jointspace/Philips-TV/">https://homey.app/nl-nl/app/codes.lucasvdh.philips-jointspace/Philips-TV/</a></td><td><a href="../assets/images/large.png">large.png</a></td></tr><tr><td><strong>Source code</strong></td><td>Want to view the source code? Click here to open Github.</td><td><a href="https://github.com/lucasvdh/codes.lucasvdh.philips-jointspace">https://github.com/lucasvdh/codes.lucasvdh.philips-jointspace</a></td><td><a href=".gitbook/assets/codes.lucasvdh.philips-jointspace.png">codes.lucasvdh.philips-jointspace.png</a></td></tr></tbody></table>
-
-## Disclaimer
-
-Please note that the Philips TV app for Homey is not an official app and is in no way affiliated with Philips or TP Vision. It has been created through the dedicated efforts of a group of people who reverse engineered the Jointspace API. While we strive to offer a high-quality and functional app, we want to emphasize that it is not endorsed or supported by Philips or TP Vision.
-
-We hope that this app provides a valuable addition to your smart home setup, but we recommend that you use it at your own risk and understand that it may not be as reliable as an officially supported app. We appreciate your understanding and support as we continue to develop and improve the app.
+This app is not made, endorsed or supported by Philips or TP Vision. The JointSpace API isn't documented publicly; what the app knows about it comes from reverse engineering by the community. Some models behave differently, and a firmware update can change things.
