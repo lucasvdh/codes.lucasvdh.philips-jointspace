@@ -152,7 +152,7 @@ Android Philips TVs have no API to list or select their inputs. The app opens th
 
 If your TV uses different ids, you can set them per HDMI port under the device's settings → **HDMI inputs (advanced)**. To find them, enable network debugging on the TV and run `adb shell dumpsys tv_input` from a computer: the lines with `HDMIInputService` (or `HdmiInputService`) and `hdmi_port=1` to `4` show the id of each port. Please also mention your TV model and the ids in a [GitHub issue](https://github.com/lucasvdh/codes.lucasvdh.philips-jointspace/issues), so the app can pick them automatically.
 
-The app can't tell which HDMI input is playing: the TV only reports that an external input is active.
+The app can't tell which HDMI input is playing: the TV only reports that an external input is active. That is what the **External input** capability shows.
 
 ### How do I report a problem?
 

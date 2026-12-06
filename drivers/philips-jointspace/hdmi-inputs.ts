@@ -1,5 +1,5 @@
 // Kept free of Homey imports so it can be unit-tested.
-import type { ApplicationIntent } from "./types";
+import type { ApplicationIntent, TvContext } from "./types";
 
 /**
  * Android Philips TVs have no /sources endpoint. PlayTv switches inputs on an
@@ -30,6 +30,11 @@ export function defaultHdmiInputId(port: number, scheme: HdmiInputScheme): strin
 export function hdmiPortFromLabel(label: string): number | null {
   const port = Number(/^hdmi\s*(\d)$/i.exec(label.trim())?.[1]);
   return (HDMI_PORTS as readonly number[]).includes(port) ? port : null;
+}
+
+/** /context reports "WatchExtension" while an HDMI input plays; it doesn't say which. */
+export function isExternalInput(context: TvContext | null | undefined): boolean {
+  return context?.level1 === "WatchExtension";
 }
 
 export function passthroughUri(inputId: string): string {

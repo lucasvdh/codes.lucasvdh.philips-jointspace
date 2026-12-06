@@ -44,6 +44,7 @@ function api(overrides: Record<string, unknown>): JointspaceApi {
     getAmbilight: ok,
     getPowerState: ok,
     getCurrentSource: ok,
+    getContext: ok,
     getMenuCurrent: ok,
     notifyChange: async () => null,
     ...overrides,
@@ -165,4 +166,44 @@ test("capabilities that are gone are not polled", async () => {
   poller.stop();
 
   assert.deepEqual(polled, ["audio", "power"]);
+});
+
+test("the poll reads /context only for a device with the external input capability", async () => {
+  for (const present of [new Set(["external_input"]), new Set<string>()]) {
+    const { host } = fakeTimers();
+    const contexts: unknown[] = [];
+    let pollDone = false;
+    const tv = api({
+      getContext: async () => ({ level1: "WatchExtension" }),
+      getPowerState: async () => { pollDone = true; return {}; },
+    });
+    const poller = new StatePoller(
+      tv,
+      listener({ isCapabilityPresent: (id) => present.has(id), handleContextChange: (_s, v) => contexts.push(v) }),
+      () => undefined,
+      host,
+      { notifyChangeSupported: false },
+    );
+    poller.start();
+    for (let i = 0; i < 40; i++) await flush();
+    poller.stop();
+
+    assert.ok(pollDone);
+    assert.deepEqual(contexts, present.size > 0 ? [{ level1: "WatchExtension" }] : []);
+  }
+});
+
+test("a context change from notifyChange reaches the device", async () => {
+  const { host } = fakeTimers();
+  const contexts: unknown[] = [];
+  let calls = 0;
+  const tv = api({
+    notifyChange: async () => (calls++ === 0 ? { context: { level1: "WatchExtension" } } : new Promise(() => undefined)),
+  });
+  const poller = new StatePoller(tv, listener({ handleContextChange: (s, v) => contexts.push([s, v]) }), () => undefined, host);
+  poller.start();
+  for (let i = 0; i < 40 && contexts.length === 0; i++) await flush();
+  poller.stop();
+
+  assert.deepEqual(contexts, [["notify", { level1: "WatchExtension" }]]);
 });

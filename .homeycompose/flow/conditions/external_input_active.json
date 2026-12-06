@@ -1,0 +1,22 @@
+{
+  "id": "external_input_active",
+  "title": {
+    "en": "External input !{{is|isn't}} active",
+    "nl": "Externe ingang !{{is|is niet}} actief",
+    "de": "Externer Eingang !{{ist|ist nicht}} aktiv",
+    "fr": "L'entrée externe !{{est|n'est pas}} active",
+    "it": "L'ingresso esterno !{{è|non è}} attivo",
+    "sv": "Extern ingång !{{är|är inte}} aktiv",
+    "no": "Ekstern inngang !{{er|er ikke}} aktiv",
+    "es": "La entrada externa !{{está|no está}} activa",
+    "da": "Ekstern indgang !{{er|er ikke}} aktiv",
+    "pl": "Wejście zewnętrzne !{{jest|nie jest}} aktywne"
+  },
+  "args": [
+    {
+      "name": "device",
+      "type": "device",
+      "filter": "driver_id=philips-jointspace&capabilities=external_input"
+    }
+  ]
+}

@@ -83,6 +83,7 @@ class PhilipsTvDriver extends Homey.Driver {
   private ambilightModeChangedTrigger!: Homey.FlowCardTriggerDevice;
   private pictureStyleChangedTrigger!: Homey.FlowCardTriggerDevice;
   private screenChangedTrigger!: Homey.FlowCardTriggerDevice;
+  private externalInputChangedTrigger!: Homey.FlowCardTriggerDevice;
   private currentSourceChangedTrigger!: Homey.FlowCardTriggerDevice;
 
   async onInit(): Promise<void> {
@@ -93,6 +94,7 @@ class PhilipsTvDriver extends Homey.Driver {
     this.ambilightModeChangedTrigger = this.homey.flow.getDeviceTriggerCard("ambilight_mode_changed");
     this.pictureStyleChangedTrigger = this.homey.flow.getDeviceTriggerCard("picture_style_changed");
     this.screenChangedTrigger = this.homey.flow.getDeviceTriggerCard("screen_changed");
+    this.externalInputChangedTrigger = this.homey.flow.getDeviceTriggerCard("external_input_changed");
     this.currentSourceChangedTrigger = this.homey.flow.getDeviceTriggerCard("current_source_changed");
     this.log("Philips Jointspace driver initialised");
   }
@@ -134,6 +136,10 @@ class PhilipsTvDriver extends Homey.Driver {
 
   triggerScreenChangedTrigger(device: Homey.Device, args: { enabled: boolean }): Promise<void> {
     return this.screenChangedTrigger.trigger(device, args);
+  }
+
+  triggerExternalInputChangedTrigger(device: Homey.Device, args: { active: boolean }): Promise<void> {
+    return this.externalInputChangedTrigger.trigger(device, args);
   }
 
   triggerCurrentSourceChangedTrigger(device: Homey.Device, args: { source: string }): Promise<void> {

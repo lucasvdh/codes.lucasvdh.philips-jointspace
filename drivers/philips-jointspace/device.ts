@@ -6,7 +6,7 @@ import { JointspaceApi } from "./jointspace-api";
 import { StatePoller, StateChangeListener, StateChangeSource } from "./state-poller";
 import { AmbilightConfigurations, ambilightModeFromConfiguration, AmbilightModeKey } from "./enums";
 import { decryptSystemField, extractCanonicalId, extractSystemMetadata, featureCapabilities, isUnstableCanonicalId, extractTransportConfig, osHasAmbilightModeQuirk, osPollIntervalMs, osRequiresHttpsForAuthenticatedEndpoints, osSupportsGoogleAssistant } from "./quirks";
-import { defaultHdmiInputId, hdmiInputScheme, hdmiPortFromLabel, selectInputIntent } from "./hdmi-inputs";
+import { defaultHdmiInputId, hdmiInputScheme, hdmiPortFromLabel, isExternalInput, selectInputIntent } from "./hdmi-inputs";
 import {
   AmbiHueState,
   AmbilightConfiguration,
@@ -15,6 +15,7 @@ import {
   AudioData,
   CurrentActivity,
   CurrentSource,
+  TvContext,
   JointspaceConfig,
   JointspaceCredentials,
   PowerState,
@@ -85,6 +86,7 @@ interface PhilipsTvDriverLike {
   triggerApplicationOpenedTrigger(device: Homey.Device, args: { app: string }): Promise<unknown>;
   triggerSpecificApplicationOpenedTrigger(device: Homey.Device, state: { id: string; name: string }): Promise<unknown>;
   triggerScreenChangedTrigger(device: Homey.Device, args: { enabled: boolean }): Promise<unknown>;
+  triggerExternalInputChangedTrigger(device: Homey.Device, args: { active: boolean }): Promise<unknown>;
   triggerCurrentSourceChangedTrigger(device: Homey.Device, args: { source: string }): Promise<unknown>;
   triggerAmbiHueChangedTrigger(device: Homey.Device, args: { enabled: boolean }): Promise<unknown>;
   triggerAmbilightChangedTrigger(device: Homey.Device, args: { enabled: boolean }): Promise<unknown>;
@@ -150,6 +152,7 @@ const STORE_LAST_AMBILIGHT_MODE = "lastSetAmbilightMode";
 const STORE_SCREEN_STATE_SUPPORTED = "screenStateSupported";
 const STORE_CURRENT_SOURCE_SUPPORTED = "currentSourceSupported";
 const STORE_SOFTWARE_VERSION = "softwareVersion";
+const STORE_CONTEXT_SUPPORTED = "contextSupported";
 const STORE_CREDENTIALS = "credentials";
 const STORE_CANONICAL_ID = "canonicalId";
 const STORE_WAKE_MACS = "wakeMacs";
@@ -162,6 +165,7 @@ const STORE_APPLIED_OPTIONS = "appliedCapabilityOptions";
 
 const CAPABILITY_SCREEN_ON = "screen_on";
 const CAPABILITY_CURRENT_SOURCE = "current_source";
+const CAPABILITY_EXTERNAL_INPUT = "external_input";
 const CAPABILITY_PICTURE_STYLE = "picture_style";
 const CAPABILITY_AMBILIGHT_MODE = "ambilight_mode";
 const SLIDER_CAPABILITIES = ["ambilight_brightness", "ambilight_saturation"] as const;
@@ -240,6 +244,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     this.registerCapabilityListeners();
     await this.applyScreenStateCapability();
     await this.applyCurrentSourceCapability();
+    await this.applyExternalInputCapability();
     await this.applyFeatureCapabilities();
     await this.applyMenuCapabilities();
     await this.setVolumeSliderBounds();
@@ -270,6 +275,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     // Both calls are idempotent.
     await this.applyScreenStateCapability();
     await this.applyCurrentSourceCapability();
+    await this.applyExternalInputCapability();
     await this.applyFeatureCapabilities();
     await this.applyMenuCapabilities();
 
@@ -342,6 +348,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     await this.refreshSystemMetadata();
     await this.applyScreenStateCapability();
     await this.applyCurrentSourceCapability();
+    await this.applyExternalInputCapability();
     await this.applyFeatureCapabilities();
     await this.applyMenuCapabilities();
     this.startPoller();
@@ -825,6 +832,17 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     }
   }
 
+  handleContextChange(source: StateChangeSource, state: TvContext): void {
+    if (!this.hasCapability(CAPABILITY_EXTERNAL_INPUT)) return;
+    const active = isExternalInput(state);
+    if (this.getCapabilityValue(CAPABILITY_EXTERNAL_INPUT) === active) return;
+    this.logToReport(`External input -> ${active ? "active" : "inactive"} (${source})`);
+    this.setCapabilityValue(CAPABILITY_EXTERNAL_INPUT, active).catch(this.error.bind(this));
+    void this.driverApi()
+      .triggerExternalInputChangedTrigger(this, { active })
+      .catch(this.error.bind(this));
+  }
+
   handleCurrentSourceChange(source: StateChangeSource, state: CurrentSource): void {
     if (!this.hasCapability("current_source")) return;
     const id = state?.id ?? null;
@@ -1028,6 +1046,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
 
       await this.probeScreenStateSupport();
       await this.probeCurrentSourceSupport();
+      await this.probeContextSupport(osType);
       await this.probeMenuCapabilities();
 
       const advertised = extractTransportConfig(system);
@@ -1054,6 +1073,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
       void this.refreshSystemMetadata()
         .then(() => this.applyScreenStateCapability())
         .then(() => this.applyCurrentSourceCapability())
+        .then(() => this.applyExternalInputCapability())
         .finally(() => this.scheduleSystemReprobe());
     }, SYSTEM_REPROBE_INTERVAL_MS);
   }
@@ -1172,6 +1192,38 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     }
   }
 
+
+  /** Android TVs without sources/current only tell, through /context, that an HDMI input plays. */
+  private async probeContextSupport(osType: string | null): Promise<void> {
+    if (!osType?.startsWith("MSAF_")) {
+      await this.setStoreValue(STORE_CONTEXT_SUPPORTED, false);
+      return;
+    }
+    try {
+      const context = await this.api.getContext();
+      await this.setStoreValue(STORE_CONTEXT_SUPPORTED, typeof context?.level1 === "string");
+    } catch (err) {
+      if (err instanceof NotFoundError || err instanceof ForbiddenError) {
+        await this.setStoreValue(STORE_CONTEXT_SUPPORTED, false);
+      }
+    }
+  }
+
+  private async applyExternalInputCapability(): Promise<void> {
+    const wanted =
+      this.getStoreValue(STORE_CONTEXT_SUPPORTED) === true &&
+      this.getStoreValue(STORE_CURRENT_SOURCE_SUPPORTED) === false;
+    const present = this.hasCapability(CAPABILITY_EXTERNAL_INPUT);
+    if (wanted && !present) {
+      await this.addCapability(CAPABILITY_EXTERNAL_INPUT).catch((err: Error) =>
+        this.error(`addCapability(${CAPABILITY_EXTERNAL_INPUT}) failed:`, err),
+      );
+    } else if (!wanted && present) {
+      await this.removeCapability(CAPABILITY_EXTERNAL_INPUT).catch((err: Error) =>
+        this.error(`removeCapability(${CAPABILITY_EXTERNAL_INPUT}) failed:`, err),
+      );
+    }
+  }
 
   // --- optional capabilities from /system's jsonfeatures ----------------
 

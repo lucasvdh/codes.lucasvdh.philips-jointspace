@@ -184,6 +184,12 @@ class PhilipsTV extends Homey.App {
       );
 
     this.homey.flow
+      .getConditionCard("external_input_active")
+      .registerRunListener(async ({ device }: { device: PhilipsTvDeviceLike }) =>
+        device.getCapabilityValue("external_input") === true
+      );
+
+    this.homey.flow
       .getConditionCard("current_application_is")
       .registerRunListener(
         async ({ device, app }: { device: PhilipsTvDeviceLike; app: ApplicationDescriptor }) => {

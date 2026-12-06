@@ -8,6 +8,7 @@ import {
   NotifyChangeState,
   PowerState,
   ScreenState,
+  TvContext,
 } from "./types";
 import { OfflineError, ProtocolError } from "./errors";
 import type { MenuCurrentResponse } from "./menu";
@@ -22,6 +23,7 @@ export interface StateChangeListener {
   handleActivityChange(source: StateChangeSource, state: CurrentActivity): void;
   handleScreenStateChange(source: StateChangeSource, state: ScreenState): void;
   handleCurrentSourceChange(source: StateChangeSource, state: CurrentSource): void;
+  handleContextChange?(source: StateChangeSource, state: TvContext): void;
   // Settings menu nodes behind dynamic capabilities (picture style, Ambilight style); empty to skip.
   menuNodesToPoll?(): number[];
   handleMenuValues?(source: StateChangeSource, values: MenuCurrentResponse): void;
@@ -93,6 +95,7 @@ export class StatePoller {
       "ambilight/currentconfiguration": (s, v) => this.listener.handleAmbilightChange(s, v as AmbilightConfiguration),
       "screenstate": (s, v) => this.listener.handleScreenStateChange(s, v as ScreenState),
       "sources/current": (s, v) => this.listener.handleCurrentSourceChange(s, v as CurrentSource),
+      "context": (s, v) => this.listener.handleContextChange?.(s, v as TvContext),
     };
   }
 
@@ -222,6 +225,7 @@ export class StatePoller {
       { name: "ambilight/currentconfiguration", run: () => this.api.getAmbilight(),     apply: (v) => this.listener.handleAmbilightChange("poll", v as AmbilightConfiguration), gateCapability: "ambilight_onoff" },
       { name: "powerstate",                     run: () => this.api.getPowerState(),    apply: (v) => this.listener.handlePowerStateChange("poll", v as PowerState) },
       { name: "sources/current",                run: () => this.api.getCurrentSource(), apply: (v) => this.listener.handleCurrentSourceChange("poll", v as CurrentSource), gateCapability: "current_source" },
+      { name: "context",                        run: () => this.api.getContext(),       apply: (v) => this.listener.handleContextChange?.("poll", v as TvContext), gateCapability: "external_input" },
     ];
     if (menuNodes.length > 0) {
       steps.push({

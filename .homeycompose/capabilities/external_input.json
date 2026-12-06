@@ -1,0 +1,32 @@
+{
+  "type": "boolean",
+  "title": {
+    "en": "External input",
+    "nl": "Externe ingang",
+    "de": "Externer Eingang",
+    "fr": "Entrée externe",
+    "it": "Ingresso esterno",
+    "sv": "Extern ingång",
+    "no": "Ekstern inngang",
+    "es": "Entrada externa",
+    "da": "Ekstern indgang",
+    "pl": "Wejście zewnętrzne"
+  },
+  "desc": {
+    "en": "Whether the TV is showing an external input (HDMI). The TV doesn't report which one.",
+    "nl": "Of de tv een externe ingang (HDMI) toont. De tv meldt niet welke.",
+    "de": "Ob der Fernseher einen externen Eingang (HDMI) zeigt. Welcher, meldet der Fernseher nicht.",
+    "fr": "Indique si le téléviseur affiche une entrée externe (HDMI). Le téléviseur ne précise pas laquelle.",
+    "it": "Indica se il televisore mostra un ingresso esterno (HDMI). Il televisore non indica quale.",
+    "sv": "Om TV:n visar en extern ingång (HDMI). TV:n anger inte vilken.",
+    "no": "Om TV-en viser en ekstern inngang (HDMI). TV-en oppgir ikke hvilken.",
+    "es": "Si el televisor muestra una entrada externa (HDMI). El televisor no indica cuál.",
+    "da": "Om tv'et viser en ekstern indgang (HDMI). Tv'et oplyser ikke hvilken.",
+    "pl": "Czy telewizor wyświetla wejście zewnętrzne (HDMI). Telewizor nie podaje, które."
+  },
+  "getable": true,
+  "setable": false,
+  "uiComponent": "sensor",
+  "insights": false,
+  "icon": "assets/capabilities/source.svg"
+}

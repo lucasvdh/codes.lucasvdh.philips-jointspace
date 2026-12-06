@@ -5,6 +5,7 @@ import {
   defaultHdmiInputId,
   hdmiInputScheme,
   hdmiPortFromLabel,
+  isExternalInput,
   passthroughUri,
   selectInputIntent,
 } from "../drivers/philips-jointspace/hdmi-inputs";
@@ -51,4 +52,13 @@ test("the select intent carries the encoded passthrough URI", () => {
     component: { packageName: "org.droidtv.playtv", className: "org.droidtv.playtv.PlayTvActivity" },
     extras: { uri: "content://android.media.tv/passthrough/com.mediatek.tvinput%2F.hdmi.HDMIInputService%2FHW6" },
   });
+});
+
+// Measured on a TPM171E: HDMI and the TV app (which resumes the last input) give
+// WatchExtension; YouTube and the launcher give NA.
+test("only WatchExtension counts as an external input", () => {
+  assert.equal(isExternalInput({ level1: "WatchExtension", level2: "Playstate" }), true);
+  assert.equal(isExternalInput({ level1: "NA", level2: "NA" }), false);
+  assert.equal(isExternalInput({}), false);
+  assert.equal(isExternalInput(null), false);
 });

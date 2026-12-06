@@ -294,6 +294,47 @@
         ]
       },
       {
+        "id": "external_input_changed",
+        "title": {
+          "en": "External input started or stopped",
+          "nl": "Externe ingang gestart of gestopt",
+          "de": "Externer Eingang gestartet oder beendet",
+          "fr": "Entrée externe démarrée ou arrêtée",
+          "it": "Ingresso esterno avviato o interrotto",
+          "sv": "Extern ingång startade eller slutade",
+          "no": "Ekstern inngang startet eller stoppet",
+          "es": "Entrada externa iniciada o detenida",
+          "da": "Ekstern indgang startet eller stoppet",
+          "pl": "Wejście zewnętrzne uruchomione lub zatrzymane"
+        },
+        "tokens": [
+          {
+            "name": "active",
+            "type": "boolean",
+            "title": {
+              "en": "External input",
+              "nl": "Externe ingang",
+              "de": "Externer Eingang",
+              "fr": "Entrée externe",
+              "it": "Ingresso esterno",
+              "sv": "Extern ingång",
+              "no": "Ekstern inngang",
+              "es": "Entrada externa",
+              "da": "Ekstern indgang",
+              "pl": "Wejście zewnętrzne"
+            },
+            "example": true
+          }
+        ],
+        "args": [
+          {
+            "name": "device",
+            "type": "device",
+            "filter": "driver_id=philips-jointspace&capabilities=external_input"
+          }
+        ]
+      },
+      {
         "id": "picture_style_changed",
         "title": {
           "en": "Picture style changed",
@@ -551,6 +592,28 @@
                 }
               }
             ]
+          }
+        ]
+      },
+      {
+        "id": "external_input_active",
+        "title": {
+          "en": "External input !{{is|isn't}} active",
+          "nl": "Externe ingang !{{is|is niet}} actief",
+          "de": "Externer Eingang !{{ist|ist nicht}} aktiv",
+          "fr": "L'entrée externe !{{est|n'est pas}} active",
+          "it": "L'ingresso esterno !{{è|non è}} attivo",
+          "sv": "Extern ingång !{{är|är inte}} aktiv",
+          "no": "Ekstern inngang !{{er|er ikke}} aktiv",
+          "es": "La entrada externa !{{está|no está}} activa",
+          "da": "Ekstern indgang !{{er|er ikke}} aktiv",
+          "pl": "Wejście zewnętrzne !{{jest|nie jest}} aktywne"
+        },
+        "args": [
+          {
+            "name": "device",
+            "type": "device",
+            "filter": "driver_id=philips-jointspace&capabilities=external_input"
           }
         ]
       },
@@ -2600,6 +2663,38 @@
       "getable": true,
       "setable": false,
       "uiComponent": null
+    },
+    "external_input": {
+      "type": "boolean",
+      "title": {
+        "en": "External input",
+        "nl": "Externe ingang",
+        "de": "Externer Eingang",
+        "fr": "Entrée externe",
+        "it": "Ingresso esterno",
+        "sv": "Extern ingång",
+        "no": "Ekstern inngang",
+        "es": "Entrada externa",
+        "da": "Ekstern indgang",
+        "pl": "Wejście zewnętrzne"
+      },
+      "desc": {
+        "en": "Whether the TV is showing an external input (HDMI). The TV doesn't report which one.",
+        "nl": "Of de tv een externe ingang (HDMI) toont. De tv meldt niet welke.",
+        "de": "Ob der Fernseher einen externen Eingang (HDMI) zeigt. Welcher, meldet der Fernseher nicht.",
+        "fr": "Indique si le téléviseur affiche une entrée externe (HDMI). Le téléviseur ne précise pas laquelle.",
+        "it": "Indica se il televisore mostra un ingresso esterno (HDMI). Il televisore non indica quale.",
+        "sv": "Om TV:n visar en extern ingång (HDMI). TV:n anger inte vilken.",
+        "no": "Om TV-en viser en ekstern inngang (HDMI). TV-en oppgir ikke hvilken.",
+        "es": "Si el televisor muestra una entrada externa (HDMI). El televisor no indica cuál.",
+        "da": "Om tv'et viser en ekstern indgang (HDMI). Tv'et oplyser ikke hvilken.",
+        "pl": "Czy telewizor wyświetla wejście zewnętrzne (HDMI). Telewizor nie podaje, które."
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": false,
+      "icon": "assets/capabilities/source.svg"
     },
     "key_adjust": {
       "type": "boolean",

@@ -1,0 +1,41 @@
+{
+  "id": "external_input_changed",
+  "title": {
+    "en": "External input started or stopped",
+    "nl": "Externe ingang gestart of gestopt",
+    "de": "Externer Eingang gestartet oder beendet",
+    "fr": "Entrée externe démarrée ou arrêtée",
+    "it": "Ingresso esterno avviato o interrotto",
+    "sv": "Extern ingång startade eller slutade",
+    "no": "Ekstern inngang startet eller stoppet",
+    "es": "Entrada externa iniciada o detenida",
+    "da": "Ekstern indgang startet eller stoppet",
+    "pl": "Wejście zewnętrzne uruchomione lub zatrzymane"
+  },
+  "tokens": [
+    {
+      "name": "active",
+      "type": "boolean",
+      "title": {
+        "en": "External input",
+        "nl": "Externe ingang",
+        "de": "Externer Eingang",
+        "fr": "Entrée externe",
+        "it": "Ingresso esterno",
+        "sv": "Extern ingång",
+        "no": "Ekstern inngang",
+        "es": "Entrada externa",
+        "da": "Ekstern indgang",
+        "pl": "Wejście zewnętrzne"
+      },
+      "example": true
+    }
+  ],
+  "args": [
+    {
+      "name": "device",
+      "type": "device",
+      "filter": "driver_id=philips-jointspace&capabilities=external_input"
+    }
+  ]
+}
