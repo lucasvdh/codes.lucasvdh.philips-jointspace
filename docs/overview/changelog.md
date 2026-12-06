@@ -8,6 +8,23 @@ Here, you'll find a list of meaningful changes made to the app, with the most re
 
 <details>
 
+<summary>v3.10.1 - 2026-12</summary>
+
+#### Fixes
+
+* **Switching inputs on newer Philips Google TVs** (issue [#105](https://github.com/lucasvdh/codes.lucasvdh.philips-jointspace/issues/105)). A 2023 Google TV (TPM231, Android 14) answers `activities/launch` with 200 but doesn't switch. Once the inputs are scanned, the app now switches over ADB with `am start`: PlayTv's `SELECTURI` intent, then Android's standard `VIEW` intent on the passthrough URI. What the TV answers goes into the report. USB debugging has to stay on for this; without ADB the app uses `activities/launch` as before.
+* After the TV closed an idle keep-alive connection, digest auth could keep failing, because the retry reused a nonce the TV ties to the old connection. The app now gets a fresh challenge.
+* The ADB part of the diagnostic report lists which activities take the input-switching intents.
+
+#### Changes
+
+* **About a quarter less memory.** axios and its dependencies are replaced by a small client on Node's own `http`/`https`, and the diagnostic and ADB code loads when it's first used. On a Homey Pro the app's PSS went from about 22 MB to about 17 MB.
+* Tests for how the app talks HTTP(S) to the TV: parsing, errors, timeouts, redirects, serialised HTTPS and digest auth.
+
+</details>
+
+<details>
+
 <summary>v3.10.0 - 2026-12</summary>
 
 #### Features
