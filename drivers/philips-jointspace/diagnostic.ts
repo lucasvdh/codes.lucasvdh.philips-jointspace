@@ -6,6 +6,7 @@ import { ActivityEntry, activityLog, commandScope, deviceScope, PAIRING_SCOPE } 
 import { PAIR_DEVICE_INFO, probeTransport } from "./pairing-logic";
 import { decryptSystemField, extractOsType, extractPairingType, extractSecuredTransport } from "./quirks";
 import { defaultHdmiInputId, HDMI_PORTS, hdmiInputScheme } from "./tv-inputs";
+import type { AdbSnapshot } from "./adb-report";
 import { PairingStatus } from "./enums";
 import {
   currentAmbilightMode,
@@ -109,6 +110,8 @@ export interface DiagnosticReport {
   pairingPlan?: PairingPlanSnapshot;
   probes: ProbeResult[];
   activity?: ActivitySection[];
+  /** Read over ADB when the TV trusts Homey; otherwise only the reason it wasn't. */
+  adb?: AdbSnapshot;
 }
 
 interface ProbeRunner {
@@ -145,9 +148,10 @@ export async function generateDeviceReport(opts: {
   homeyPlatform?: string;
   discovery?: DiscoverySnapshot;
   network?: NetworkSnapshot;
+  adb?: AdbSnapshot;
   onProgress?: ProgressCallback;
 }): Promise<DiagnosticReport> {
-  const { device, api, appVersion, homeyFirmwareVersion, homeyPlatform, discovery, network, onProgress } = opts;
+  const { device, api, appVersion, homeyFirmwareVersion, homeyPlatform, discovery, network, adb, onProgress } = opts;
   const snapshot = snapshotDevice(device);
   const ip = typeof snapshot.settings.ipAddress === "string" ? snapshot.settings.ipAddress : null;
 
@@ -169,6 +173,7 @@ export async function generateDeviceReport(opts: {
     system: systemProbe?.responseRaw as SystemInfo | undefined,
     ports,
     probes,
+    adb,
     activity: [
       { title: "Device log (errors and failed requests)", entries: recentActivity(deviceScope(snapshot.id)) },
       { title: "Commands and power/screen changes", entries: recentActivity(commandScope(snapshot.id)) },
@@ -189,9 +194,10 @@ export async function generateIpReport(opts: {
   homeyPlatform?: string;
   discovery?: DiscoverySnapshot;
   network?: NetworkSnapshot;
+  adb?: AdbSnapshot;
   onProgress?: ProgressCallback;
 }): Promise<DiagnosticReport> {
-  const { ip, api, appVersion, homeyFirmwareVersion, homeyPlatform, discovery, network, onProgress } = opts;
+  const { ip, api, appVersion, homeyFirmwareVersion, homeyPlatform, discovery, network, adb, onProgress } = opts;
 
   onProgress?.("Checking TV ports…");
   const ports = await checkPorts(ip);
@@ -213,6 +219,7 @@ export async function generateIpReport(opts: {
     ports,
     pairingPlan: plan,
     probes: [...systemProbes, ...pairProbes],
+    adb,
     activity: [{ title: "Last pairing / repair attempts", entries: recentActivity(PAIRING_SCOPE) }],
   };
 }
@@ -629,6 +636,81 @@ function summariseResponse(value: unknown): string {
   return `${json.slice(0, RESPONSE_PREVIEW_LENGTH)}… (truncated, ${json.length} chars)`;
 }
 
+const ADB_STATUS_TEXT: Record<AdbSnapshot["status"], string> = {
+  trusted: "read",
+  untrusted: "not read: the TV doesn't trust Homey yet (connect on the settings page, under Diagnostic report)",
+  off: "not read: debugging is off on the TV",
+  unreachable: "not read: the TV can't be reached on the debugging port",
+  tls: "not read: the TV only offers wireless debugging with a pairing code",
+  error: "not read",
+};
+
+function renderAdb(adb: AdbSnapshot, lines: string[]): void {
+  lines.push("## Android (ADB)");
+  lines.push("");
+  lines.push(`- Status: ${ADB_STATUS_TEXT[adb.status]}${adb.status !== "trusted" && adb.message ? ` (${adb.message})` : ""}`);
+  if (adb.status !== "trusted") {
+    lines.push("");
+    return;
+  }
+  for (const [name, value] of Object.entries(adb.properties ?? {})) lines.push(`- \`${name}\`: ${value}`);
+  if (adb.foregroundActivity) lines.push(`- Foreground activity: \`${adb.foregroundActivity}\``);
+  if (adb.playTvVersion) lines.push(`- PlayTv version: ${adb.playTvVersion}`);
+  lines.push("");
+  lines.push("### Selectable inputs");
+  lines.push("");
+  if (adb.inputs?.length) {
+    for (const input of adb.inputs) lines.push(`- ${input.label}: \`${input.id}\``);
+  } else {
+    lines.push("- none");
+  }
+  lines.push("");
+  lines.push("### Input hardware");
+  lines.push("");
+  if (adb.hardware?.length) {
+    lines.push("| Device | Type | HDMI port | Input id |");
+    lines.push("| --- | --- | --- | --- |");
+    for (const h of adb.hardware) {
+      lines.push(`| ${h.deviceId} | ${h.kind} (${h.type}) | ${h.hdmiPort ?? ""} | ${h.inputId ? `\`${h.inputId}\`` : ""} |`);
+    }
+  } else {
+    lines.push("- none listed");
+  }
+  lines.push("");
+  lines.push("### HDMI-CEC devices");
+  lines.push("");
+  if (adb.cecDevices?.length) {
+    for (const d of adb.cecDevices) {
+      const details = [
+        d.logicalAddress && `logical ${d.logicalAddress}`,
+        d.physicalAddress && `physical ${d.physicalAddress}`,
+        d.deviceType !== undefined && `type ${d.deviceType}`,
+        d.vendorId !== undefined && `vendor ${d.vendorId}`,
+      ].filter(Boolean);
+      lines.push(`- ${d.name}${d.port !== undefined ? ` on HDMI ${d.port}` : ""}${details.length ? ` (${details.join(", ")})` : ""}`);
+    }
+  } else {
+    lines.push("- none");
+  }
+  lines.push("");
+  lines.push("<details><summary>All input ids the TV lists</summary>");
+  lines.push("");
+  for (const id of adb.inputIds ?? []) lines.push(`- \`${id}\``);
+  lines.push("");
+  lines.push("</details>");
+  lines.push("");
+  if (adb.inputDump) {
+    lines.push("<details><summary>Full dumpsys tv_input</summary>");
+    lines.push("");
+    lines.push("```");
+    lines.push(adb.inputDump);
+    lines.push("```");
+    lines.push("");
+    lines.push("</details>");
+    lines.push("");
+  }
+}
+
 export function renderMarkdown(report: DiagnosticReport): string {
   const lines: string[] = [];
   const scopeHeader = report.scope === "paired-device"
@@ -681,6 +763,8 @@ export function renderMarkdown(report: DiagnosticReport): string {
     lines.push("</details>");
     lines.push("");
   }
+
+  if (report.adb) renderAdb(report.adb, lines);
 
   if (report.device) {
     const device = report.device;

@@ -11,7 +11,8 @@ import {
 import { JointspaceApi } from "./drivers/philips-jointspace/jointspace-api";
 import { uniqueByAddress } from "./drivers/philips-jointspace/diagnostic-analysis";
 import { AdbError, loadOrCreateAdbKey } from "./drivers/philips-jointspace/adb-client";
-import { scanTvInputs, ScanStage } from "./drivers/philips-jointspace/input-scan";
+import { runAdbCommand, scanTvInputs, ScanStage } from "./drivers/philips-jointspace/input-scan";
+import { AdbSnapshot, checkAdb, readAdbSnapshot } from "./drivers/philips-jointspace/adb-report";
 import { InputList, sanitizeInputs, TvInput } from "./drivers/philips-jointspace/tv-inputs";
 
 const DRIVER_ID = "philips-jointspace";
@@ -28,9 +29,10 @@ const EVENT_PROGRESS = "philips-tv:report:progress";
 const EVENT_COMPLETE = "philips-tv:report:complete";
 const EVENT_ERROR = "philips-tv:report:error";
 
-const EVENT_SCAN_PROGRESS = "philips-tv:inputs:progress";
-const EVENT_SCAN_COMPLETE = "philips-tv:inputs:complete";
-const EVENT_SCAN_ERROR = "philips-tv:inputs:error";
+// Shared by connecting over ADB and reading the inputs.
+const EVENT_ADB_PROGRESS = "philips-tv:adb:progress";
+const EVENT_ADB_COMPLETE = "philips-tv:adb:complete";
+const EVENT_ADB_ERROR = "philips-tv:adb:error";
 
 // /userdata survives app updates and isn't readable through the settings API.
 const ADB_KEY_PATH = "/userdata/adbkey.json";
@@ -40,7 +42,7 @@ const SCAN_MESSAGES: Record<ScanStage, string> = {
   connecting: "Connecting to the TV's debugging port…",
   authenticating: "Logging in…",
   "confirm-on-tv": "Confirm on the TV: tick 'Always allow from this computer' and choose OK.",
-  running: "Reading the TV's inputs…",
+  running: "Reading from the TV…",
   retrying: "No confirmation seen yet; trying once more…",
 };
 
@@ -81,6 +83,59 @@ function findDevice<T extends DeviceLite = DeviceLite>(homey: any, deviceId: unk
   return device as T;
 }
 
+function adbKey() {
+  return loadOrCreateAdbKey(ADB_KEY_PATH, ADB_KEY_NAME);
+}
+
+/** The TV to talk ADB to: a paired TV's IP address, or an IP address typed on the settings page. */
+function adbHost(homey: any, target: { deviceId?: unknown; ip?: unknown }): string {
+  if (target?.deviceId) {
+    const host = findDevice<InputDevice>(homey, target.deviceId).getSettings().ipAddress;
+    if (!host) throw new Error("This TV has no IP address in its settings.");
+    return host;
+  }
+  const ip = String(target?.ip ?? "").trim();
+  if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) throw new Error(`"${ip}" doesn't look like an IPv4 address`);
+  return ip;
+}
+
+/** Reads the TV over ADB for a report; a failure is part of the report, never an error. */
+async function adbForReport(host: string | undefined, onProgress: ProgressCallback): Promise<AdbSnapshot | undefined> {
+  if (!host) return undefined;
+  onProgress("Reading the TV over ADB…");
+  try {
+    return await readAdbSnapshot({ host, key: adbKey() });
+  } catch (err) {
+    return { status: "error", message: (err as Error).message };
+  }
+}
+
+/** Runs an ADB task in the background; the TV may wait minutes for someone to confirm. */
+function runAdbInBackground(
+  homey: any,
+  host: string,
+  label: string,
+  work: (onStage: (stage: ScanStage) => void) => Promise<Record<string, unknown>>,
+): { runId: string } {
+  const runId = randomUUID();
+  const emit = (event: string, payload: Record<string, unknown>) => {
+    Promise.resolve()
+      .then(() => homey.api.realtime(event, { runId, ...payload }))
+      .catch((err: unknown) => homey.app?.error?.(`realtime emit ${event} failed: ${(err as Error).message}`));
+  };
+  void (async () => {
+    try {
+      const result = await work((stage) => emit(EVENT_ADB_PROGRESS, { stage, message: SCAN_MESSAGES[stage] }));
+      emit(EVENT_ADB_COMPLETE, result);
+    } catch (err) {
+      const code = err instanceof AdbError ? err.code : "error";
+      homey.app?.log?.(`${label} of ${host} failed (${code}): ${(err as Error).message}`);
+      emit(EVENT_ADB_ERROR, { code, message: (err as Error).message ?? String(err) });
+    }
+  })();
+  return { runId };
+}
+
 function describeInputs(device: InputDevice) {
   return {
     name: device.getName(),
@@ -116,35 +171,28 @@ module.exports = {
     return { ok: true };
   },
 
-  /** Runs in the background like the report: the TV may wait minutes for someone to confirm. */
   async scanInputs({ homey, body }: ApiArgs & { body: { deviceId: string } }): Promise<{ runId: string }> {
-    const device = findDevice<InputDevice>(homey, body?.deviceId);
-    const host = device.getSettings().ipAddress;
-    if (!host) throw new Error("This TV has no IP address in its settings.");
+    const host = adbHost(homey, { deviceId: body?.deviceId });
+    return runAdbInBackground(homey, host, "Input scan", async (onStage) => {
+      const inputs = await scanTvInputs({ host, key: adbKey(), onStage });
+      homey.app?.log?.(`Input scan of ${host}: ${inputs.map((i) => `${i.label}=${i.id}`).join(", ")}`);
+      return { inputs };
+    });
+  },
 
-    const runId = randomUUID();
-    const emit = (event: string, payload: Record<string, unknown>) => {
-      Promise.resolve()
-        .then(() => homey.api.realtime(event, { runId, ...payload }))
-        .catch((err: unknown) => homey.app?.error?.(`realtime emit ${event} failed: ${(err as Error).message}`));
-    };
-    void (async () => {
-      try {
-        const key = loadOrCreateAdbKey(ADB_KEY_PATH, ADB_KEY_NAME);
-        const inputs = await scanTvInputs({
-          host,
-          key,
-          onStage: (stage) => emit(EVENT_SCAN_PROGRESS, { stage, message: SCAN_MESSAGES[stage] }),
-        });
-        homey.app?.log?.(`Input scan of ${host}: ${inputs.map((i) => `${i.label}=${i.id}`).join(", ")}`);
-        emit(EVENT_SCAN_COMPLETE, { inputs });
-      } catch (err) {
-        const code = err instanceof AdbError ? err.code : "error";
-        homey.app?.log?.(`Input scan of ${host} failed (${code}): ${(err as Error).message}`);
-        emit(EVENT_SCAN_ERROR, { code, message: (err as Error).message ?? String(err) });
-      }
-    })();
-    return { runId };
+  /** Whether the TV trusts Homey over ADB; never shows a question on the TV. */
+  async adbStatus({ homey, query }: ApiArgs & { query: { deviceId?: string; ip?: string } }) {
+    return checkAdb({ host: adbHost(homey, query), key: adbKey() });
+  },
+
+  /** Asks the TV to trust Homey over ADB, so reports can include what only ADB can read. */
+  async adbConnect({ homey, body }: ApiArgs & { body: { deviceId?: string; ip?: string } }): Promise<{ runId: string }> {
+    const host = adbHost(homey, body);
+    return runAdbInBackground(homey, host, "ADB connection", async (onStage) => {
+      await runAdbCommand({ host, key: adbKey(), command: "echo ok", onStage });
+      homey.app?.log?.(`ADB connection to ${host} works`);
+      return {};
+    });
   },
 
   async listDevices({ homey }: ApiArgs): Promise<Array<{ id: string; name: string }>> {
@@ -181,8 +229,10 @@ module.exports = {
       const network = await collectNetwork(homey, device);
       onProgress("Collecting discovery cache…");
       const discovery = collectDiscovery(homey);
+      const adb = device.isAndroidTv?.() ? await adbForReport(device.getSettings?.().ipAddress, onProgress) : undefined;
       return generateDeviceReport({
         device,
+        adb,
         api: device.getJointspaceClient!(),
         appVersion: String(homey.manifest?.version ?? "unknown"),
         homeyFirmwareVersion: typeof homey.version === "string" ? homey.version : undefined,
@@ -207,9 +257,11 @@ module.exports = {
       const network = await collectNetworkForIp(homey, ip);
       onProgress("Collecting discovery cache…");
       const discovery = collectDiscovery(homey);
+      const adb = await adbForReport(ip, onProgress);
       const api = new JointspaceApi({ host: ip, apiVersion: 1, secured: false, port: 1925 });
       return generateIpReport({
         ip,
+        adb,
         api,
         appVersion: String(homey.manifest?.version ?? "unknown"),
         homeyFirmwareVersion: typeof homey.version === "string" ? homey.version : undefined,

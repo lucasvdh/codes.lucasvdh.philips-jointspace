@@ -155,7 +155,7 @@
 
     <p class="hs-nav-title" style="margin-top:24px" data-i18n="settings.more_title">More</p>
     <ul class="hs-nav-list">
-      <li><button type="button" class="hs-nav-row hy-nostyle" data-go="scan">
+      <li><button type="button" class="hs-nav-row hy-nostyle" data-go="adb-inputs">
         <span class="hs-nav-main"><span class="hs-nav-label" data-i18n="settings.menu_scan">Scan inputs</span><span class="hs-nav-meta" data-i18n="settings.menu_scan_meta">Read the inputs and their ids from the TV</span></span>
       </button></li>
       <li><button type="button" class="hs-nav-row hy-nostyle" id="add-input">
@@ -168,22 +168,23 @@
   <span class="hs-hint" style="margin-top:16px"><a href="https://homey-philips-tv.gitbook.io/homey-philips-tv/guides/switching-inputs" target="_blank" data-i18n="settings.docs_link">How input switching works</a></span>
 </section>
 
-<!-- ───────────── Scan ───────────── -->
-<section id="screen-scan" hidden>
-  <ol class="hs-steps">
+<!-- ───────────── ADB: shared by the input scan and the report ───────────── -->
+<section id="screen-adb" hidden>
+  <div class="hs-notice" id="adb-state" hidden><span class="hs-notice-dot"></span><span class="hs-notice-text"></span></div>
+  <ol class="hs-steps" id="adb-steps">
     <li data-i18n="settings.scan_step_developer">On the TV, open Settings → All settings → About (or Device preferences → About) and select Build seven times, until it says you are a developer.</li>
     <li data-i18n="settings.scan_step_debugging">Open Developer options and turn on USB debugging, and Network debugging if the TV has it.</li>
-    <li data-i18n="settings.scan_step_confirm">Press Scan inputs and confirm on the TV: tick "Always allow from this computer" and choose OK.</li>
+    <li data-i18n="settings.scan_step_confirm">Press the button below and confirm on the TV: tick "Always allow from this computer" and choose OK.</li>
   </ol>
-  <button type="button" class="homey-button-primary-full" id="scan" data-i18n="settings.scan">Scan inputs</button>
+  <button type="button" class="homey-button-primary-full" id="adb-start"></button>
   <ol class="hs-progress" id="progress" hidden>
     <li data-i18n="settings.stage_connect">Connect to the TV</li>
     <li data-i18n="settings.stage_confirm">Confirm on the TV</li>
-    <li data-i18n="settings.stage_read">Read the inputs</li>
+    <li id="stage-run"></li>
   </ol>
-  <div class="hs-notice" id="scan-notice" hidden><span class="hs-notice-dot"></span><span class="hs-notice-text"></span></div>
-  <span class="hs-hint" style="margin-top:16px" data-i18n="settings.scan_after">Once the inputs are saved, Homey doesn't need debugging any more: you can turn it off again on the TV.</span>
-  <span class="hs-hint"><a href="https://homey-philips-tv.gitbook.io/homey-philips-tv/guides/switching-inputs#reading-the-inputs-from-the-tv" target="_blank" data-i18n="settings.scan_help">Help with scanning</a></span>
+  <div class="hs-notice" id="adb-notice" hidden><span class="hs-notice-dot"></span><span class="hs-notice-text"></span></div>
+  <span class="hs-hint" style="margin-top:16px" data-i18n="settings.scan_after">You can turn debugging off again afterwards. Turn it back on to scan again, or for a report with Android details.</span>
+  <span class="hs-hint"><a href="https://homey-philips-tv.gitbook.io/homey-philips-tv/guides/switching-inputs#reading-the-inputs-from-the-tv" target="_blank" data-i18n="settings.scan_help">Help with ADB</a></span>
 </section>
 
 <!-- ───────────── Diagnostic report ───────────── -->
@@ -194,6 +195,12 @@
       <input class="homey-form-input" id="ip" type="text" inputmode="decimal" placeholder="192.168.1.42" autocomplete="off" />
       <span class="hs-hint" data-i18n="settings.ip_hint">Try pairing once first: the report includes what happened then. It also sends a pairing request, so a PIN may appear on the TV; you can ignore it.</span>
     </div>
+
+    <ul class="hs-nav-list" id="adb-row-list" hidden>
+      <li><button type="button" class="hs-nav-row hy-nostyle" data-go="adb-report">
+        <span class="hs-nav-main"><span class="hs-nav-label" data-i18n="settings.adb_row">Android details (ADB)</span><span class="hs-nav-meta" id="adb-row-meta"></span></span>
+      </button></li>
+    </ul>
 
     <button type="button" class="homey-button-primary-full" id="generate" data-i18n="settings.generate">Generate report</button>
     <div class="hs-notice" id="report-notice" hidden><span class="hs-notice-dot"></span><span class="hs-notice-text"></span></div>
@@ -234,7 +241,24 @@
       'settings.inputs_title': 'Inputs',
       'settings.inputs_subtitle': 'The inputs the Switch to input card offers. Tap one to rename it.',
       'settings.scan_title': 'Scan inputs',
-      'settings.scan_subtitle': 'Homey reads the inputs from the TV the way a developer\'s computer does (ADB). You only need to do this once.',
+      'settings.adb_title': 'Connect over ADB',
+      'settings.adb_subtitle': 'Homey connects to the TV the way a developer\'s computer does (ADB). You only need to confirm this once.',
+      'settings.adb_connect': 'Connect',
+      'settings.scan': 'Scan inputs',
+      'settings.stage_read': 'Read the inputs',
+      'settings.stage_check': 'Test the connection',
+      'settings.adb_state_checking': 'Checking…',
+      'settings.adb_state_trusted': 'Connected: the report includes Android details',
+      'settings.adb_state_untrusted': 'Not connected yet. Tap to connect',
+      'settings.adb_state_off': 'Debugging is off on the TV. Tap for the steps',
+      'settings.adb_state_unreachable': 'The TV can\'t be reached over ADB',
+      'settings.adb_state_tls': 'Only wireless debugging with a code, which isn\'t supported',
+      'settings.adb_state_error': 'Could not check',
+      'settings.adb_state_noip': 'Enter the IP address first',
+      'settings.adb_trusted_inputs': 'Homey is already connected to this TV; nothing to confirm.',
+      'settings.adb_trusted_report': 'Homey is connected to this TV. Reports include the Android details as long as debugging stays on.',
+      'settings.adb_off_notice': 'Debugging is off on the TV. Follow the steps below.',
+      'settings.adb_connected': 'Connected. Generate the report to include the Android details.',
       'settings.report_title': 'Diagnostic report',
       'settings.report_subtitle': 'A snapshot of the TV\'s settings and the answers of every endpoint the app uses. Nothing is sent automatically.',
       'settings.report_ip_title': 'TV that isn\'t paired yet',
@@ -264,12 +288,12 @@
       'settings.test_sent': 'Sent __name__ to the TV. If the TV shows "Other" or the wrong input, this id is wrong for your TV.',
       'settings.scan_found': 'Found __count__ inputs. Check the names, try them with Test, and press Save.',
       'settings.scan_confirm_now': 'Confirm on the TV: tick "Always allow from this computer" and choose OK.',
-      'settings.scan_start_failed': 'Could not start the scan: __error__',
-      'settings.scan_timeout': 'The scan did not finish. Check that the TV is on and try again.',
-      'settings.scan_err_refused': 'The TV refused the connection: debugging is off. Turn on USB debugging (and Network debugging, if the TV has it) in Developer options, then scan again.',
+      'settings.scan_start_failed': 'Could not start: __error__',
+      'settings.scan_timeout': 'It did not finish. Check that the TV is on and try again.',
+      'settings.scan_err_refused': 'The TV refused the connection: debugging is off. Turn on USB debugging (and Network debugging, if the TV has it) in Developer options, then try again.',
       'settings.scan_err_unreachable': "Homey can't reach the TV. Check that it's on and that its IP address in the device settings is right.",
-      'settings.scan_err_timeout': 'Nobody confirmed the request on the TV in time. Scan again and confirm within two minutes; the question can take a few seconds to appear.',
-      'settings.scan_err_rejected': 'The TV refused the request. Scan again and choose OK; tick "Always allow" so it asks only once.',
+      'settings.scan_err_timeout': 'Nobody confirmed the request on the TV in time. Try again and confirm within two minutes; the question can take a few seconds to appear.',
+      'settings.scan_err_rejected': 'The TV refused the request. Try again and choose OK; tick "Always allow" so it asks only once.',
       'settings.scan_err_tls': 'This TV only offers wireless debugging with a pairing code, which the app does not support yet. You can still add the ids by hand; the guide explains how.',
       'settings.scan_err_other': '__error__ See the guide for help.',
       'settings.kind_tuner': 'Tuner', 'settings.kind_component': 'Component', 'settings.kind_composite': 'Composite', 'settings.kind_svideo': 'S-Video',
@@ -307,12 +331,13 @@
     var device = null;
     var screen = null;
     var reportByIp = false;
-    var SCREENS = ['devices', 'menu', 'inputs', 'scan', 'report'];
+    var SCREENS = ['devices', 'menu', 'inputs', 'adb', 'report'];
+    var adbPurpose = 'inputs';
 
     function parentOf(name) {
       if (name === 'menu') return devices.length > 1 ? 'devices' : null;
       if (name === 'inputs') return 'menu';
-      if (name === 'scan') return 'inputs';
+      if (name === 'adb') return adbPurpose === 'inputs' ? 'inputs' : 'report';
       if (name === 'report') {
         if (devices.length === 0) return null;
         return reportByIp && devices.length > 1 ? 'devices' : 'menu';
@@ -323,6 +348,7 @@
       if (name === 'devices') return t('settings.devices_title');
       if (name === 'menu') return devices.length > 1 && device ? device.name : t('settings.menu_title');
       if (name === 'report' && reportByIp) return t('settings.report_ip_title');
+      if (name === 'adb') return t(adbPurpose === 'inputs' ? 'settings.scan_title' : 'settings.adb_title');
       return t('settings.' + name + '_title');
     }
     function subtitleOf(name) {
@@ -343,11 +369,12 @@
       window.scrollTo(0, 0);
       if (name === 'menu') refreshMenu();
       if (name === 'inputs' && !saved) loadInputs();
-      if (name === 'report') $('ip-group').hidden = !reportByIp;
+      if (name === 'report') { $('ip-group').hidden = !reportByIp; refreshAdbRow(); }
+      if (name === 'adb') prepareAdb();
     }
 
     function leave(target) {
-      if (screen === 'inputs' && target !== 'scan' && dirty()) {
+      if (screen === 'inputs' && target !== 'adb' && dirty()) {
         Homey.confirm(t('settings.leave_confirm'), 'warning', function (err, ok) {
           if (!err && ok) { show(saved); go(target); }
         });
@@ -357,7 +384,7 @@
     }
 
     $('back').addEventListener('click', function () {
-      if (scanRun || reportRun) return;
+      if (adbRun || reportRun) return;
       var parent = parentOf(screen);
       if (parent) leave(parent);
     });
@@ -366,6 +393,12 @@
         var target = b.dataset.go;
         if (target === 'report-ip') { reportByIp = true; target = 'report'; }
         else if (target === 'report') reportByIp = false;
+        else if (target === 'adb-inputs') { adbPurpose = 'inputs'; target = 'adb'; }
+        else if (target === 'adb-report') {
+          if (reportByIp && !validIp()) { notice($('report-notice'), 'error', t('settings.ip_missing')); $('ip').focus(); return; }
+          adbPurpose = 'report';
+          target = 'adb';
+        }
         if (target === 'report' && !reportRun && $('output').dataset.byIp !== String(reportByIp)) {
           $('output').value = '';
           $('copy').disabled = true;
@@ -382,8 +415,9 @@
         $('output').value = '';
         $('copy').disabled = true;
         notice($('report-notice'));
-        notice($('scan-notice'));
+        notice($('adb-notice'));
         $('progress').hidden = true;
+        adbState = null;
       }
       device = d;
       go('menu');
@@ -414,7 +448,7 @@
     // ───────────── Inputs ─────────────
     var saved = null;
     var draft = null;
-    var scanRun = null;
+    var adbRun = null;
 
     function clone(x) { return JSON.parse(JSON.stringify(x)); }
     function dirty() {
@@ -559,37 +593,99 @@
       });
     }
 
-    // ───────────── Scan ─────────────
+    // ───────────── ADB: shared by the input scan and the report ─────────────
+    var adbState = null;
     var ORDER = ['connecting', 'confirm-on-tv', 'running'];
+
+    function validIp() { return /^\d{1,3}(\.\d{1,3}){3}$/.test(($('ip').value || '').trim()); }
+    function adbTarget() {
+      return adbPurpose === 'report' && reportByIp ? { ip: $('ip').value.trim() } : { deviceId: device.id };
+    }
+    function checkAdb(then) {
+      var target = adbTarget();
+      var query = target.ip ? 'ip=' + encodeURIComponent(target.ip) : 'deviceId=' + encodeURIComponent(target.deviceId);
+      Homey.api('GET', '/adb/status?' + query, null, function (err, result) {
+        then(err ? 'error' : result.status);
+      });
+    }
+
+    function refreshAdbRow() {
+      var meta = $('adb-row-meta');
+      if (!reportByIp && !(saved && saved.android)) {
+        $('adb-row-list').hidden = true;
+        if (!saved && device) loadInputs(function () { if (screen === 'report') refreshAdbRow(); });
+        return;
+      }
+      $('adb-row-list').hidden = false;
+      if (reportByIp && !validIp()) { meta.textContent = t('settings.adb_state_noip'); return; }
+      meta.textContent = t('settings.adb_state_checking');
+      var purpose = adbPurpose;
+      adbPurpose = 'report';
+      checkAdb(function (status) {
+        adbState = status;
+        if (screen === 'report') meta.textContent = t('settings.adb_state_' + status);
+      });
+      adbPurpose = purpose;
+    }
+    $('ip').addEventListener('change', function () { if (screen === 'report') refreshAdbRow(); });
+
+    function showAdbState(status) {
+      var report = adbPurpose === 'report';
+      $('adb-steps').hidden = status === 'trusted';
+      $('adb-start').hidden = report && status === 'trusted';
+      if (status === 'trusted') notice($('adb-state'), 'success', t(report ? 'settings.adb_trusted_report' : 'settings.adb_trusted_inputs'));
+      else if (status === 'off') notice($('adb-state'), 'warning', t('settings.adb_off_notice'));
+      else if (status === 'unreachable') notice($('adb-state'), 'error', t('settings.scan_err_unreachable'));
+      else if (status === 'tls') notice($('adb-state'), 'error', t('settings.scan_err_tls'));
+      else notice($('adb-state'));
+    }
+
+    function prepareAdb() {
+      if (adbRun) return;
+      var report = adbPurpose === 'report';
+      $('adb-start').textContent = t(report ? 'settings.adb_connect' : 'settings.scan');
+      $('stage-run').textContent = t(report ? 'settings.stage_check' : 'settings.stage_read');
+      $('progress').hidden = true;
+      notice($('adb-notice'));
+      showAdbState(report ? adbState : null);
+      checkAdb(function (status) { if (screen === 'adb' && !adbRun) showAdbState(status); });
+    }
+
     function setStage(stage, failed) {
       var at = ORDER.indexOf(stage === 'authenticating' ? 'connecting' : stage === 'retrying' ? 'confirm-on-tv' : stage);
       $('progress').querySelectorAll('li').forEach(function (li, i) {
         li.className = failed && i === at ? 'is-failed' : (i < at || stage === 'done') ? 'is-done' : i === at ? 'is-active' : '';
       });
     }
-    function finishScan() {
-      var run = scanRun;
-      scanRun = null;
+    function finishAdb() {
+      var run = adbRun;
+      adbRun = null;
       if (run) clearTimeout(run.watchdog);
-      $('scan').classList.remove('is-loading');
-      $('scan').disabled = false;
+      $('adb-start').classList.remove('is-loading');
+      $('adb-start').disabled = false;
       $('back').disabled = false;
       return run;
     }
 
-    Homey.on('philips-tv:inputs:progress', function (data) {
-      if (!scanRun || data.runId !== scanRun.runId) return;
-      scanRun.stage = data.stage;
+    Homey.on('philips-tv:adb:progress', function (data) {
+      if (!adbRun || data.runId !== adbRun.runId) return;
+      adbRun.stage = data.stage;
       setStage(data.stage);
-      if (data.stage === 'confirm-on-tv') notice($('scan-notice'), 'warning', t('settings.scan_confirm_now'));
-      else notice($('scan-notice'));
+      if (data.stage === 'confirm-on-tv') notice($('adb-notice'), 'warning', t('settings.scan_confirm_now'));
+      else notice($('adb-notice'));
     });
-    Homey.on('philips-tv:inputs:complete', function (data) {
-      if (!scanRun || data.runId !== scanRun.runId) return;
-      finishScan();
+    Homey.on('philips-tv:adb:complete', function (data) {
+      if (!adbRun || data.runId !== adbRun.runId) return;
+      var run = finishAdb();
       setStage('done');
       $('progress').hidden = true;
-      notice($('scan-notice'));
+      notice($('adb-notice'));
+      if (run.purpose === 'report') {
+        adbState = 'trusted';
+        go('report');
+        notice($('report-notice'), 'success', t('settings.adb_connected'));
+        return;
+      }
       // Keep the names the user gave to inputs that are still there.
       var names = {};
       if (draft.origin !== 'default') draft.inputs.forEach(function (i) { names[i.id] = i.label; });
@@ -599,36 +695,38 @@
       renderInputs();
       notice($('inputs-notice'), 'success', t('settings.scan_found', { count: data.inputs.length }));
     });
-    Homey.on('philips-tv:inputs:error', function (data) {
-      if (!scanRun || data.runId !== scanRun.runId) return;
-      var run = finishScan();
+    Homey.on('philips-tv:adb:error', function (data) {
+      if (!adbRun || data.runId !== adbRun.runId) return;
+      var run = finishAdb();
       setStage(run.stage || 'connecting', true);
       var known = ['refused', 'unreachable', 'timeout', 'rejected', 'tls'].indexOf(data.code) >= 0;
-      notice($('scan-notice'), 'error', known ? t('settings.scan_err_' + data.code) : t('settings.scan_err_other', { error: data.message || '' }));
+      notice($('adb-notice'), 'error', known ? t('settings.scan_err_' + data.code) : t('settings.scan_err_other', { error: data.message || '' }));
     });
 
-    $('scan').addEventListener('click', function () {
-      if (scanRun || !device) return;
-      notice($('scan-notice'));
+    $('adb-start').addEventListener('click', function () {
+      if (adbRun || !(device || reportByIp)) return;
+      var purpose = adbPurpose;
+      notice($('adb-notice'));
       $('progress').hidden = false;
       setStage('connecting');
-      $('scan').classList.add('is-loading');
-      $('scan').disabled = true;
+      $('adb-start').classList.add('is-loading');
+      $('adb-start').disabled = true;
       $('back').disabled = true;
-      scanRun = { runId: null, stage: 'connecting' };
-      Homey.api('POST', '/inputs/scan', { deviceId: device.id }, function (err, result) {
+      adbRun = { runId: null, stage: 'connecting', purpose: purpose };
+      var call = purpose === 'inputs' ? ['/inputs/scan', { deviceId: device.id }] : ['/adb/connect', adbTarget()];
+      Homey.api('POST', call[0], call[1], function (err, result) {
         if (err || !result || !result.runId) {
-          finishScan();
+          finishAdb();
           setStage('connecting', true);
-          notice($('scan-notice'), 'error', t('settings.scan_start_failed', { error: err ? errorText(err) : 'no run id' }));
+          notice($('adb-notice'), 'error', t('settings.scan_start_failed', { error: err ? errorText(err) : 'no run id' }));
           return;
         }
-        scanRun.runId = result.runId;
+        adbRun.runId = result.runId;
         // The TV waits up to two minutes for a confirmation, plus one retry.
-        scanRun.watchdog = setTimeout(function () {
-          var run = finishScan();
+        adbRun.watchdog = setTimeout(function () {
+          var run = finishAdb();
           setStage((run && run.stage) || 'connecting', true);
-          notice($('scan-notice'), 'error', t('settings.scan_timeout'));
+          notice($('adb-notice'), 'error', t('settings.scan_timeout'));
         }, 180000);
       });
     });

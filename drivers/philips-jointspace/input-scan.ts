@@ -3,7 +3,7 @@ import { parseTvInputDump, TvInput } from "./tv-inputs";
 
 export type ScanStage = AdbStage | "retrying";
 
-export interface ScanOptions {
+export interface AdbRunOptions {
   host: string;
   key: AdbKey;
   onStage?: (stage: ScanStage) => void;
@@ -13,15 +13,16 @@ export interface ScanOptions {
 }
 
 /**
- * Reads the TV's inputs over ADB. A TPM171E saves the key when the user
- * confirms, but never answers on the connection that asked. So while the TV
- * asks, new connections with the same key are tried every few seconds, and
- * once more after a timeout; none of them asks the TV again.
+ * Runs one command over ADB, asking the TV to trust Homey's key if it doesn't
+ * yet. A TPM171E saves the key when the user confirms, but never answers on the
+ * connection that asked. So while the TV asks, new connections with the same
+ * key are tried every few seconds, and once more after a timeout; none of them
+ * asks the TV again.
  */
-export async function scanTvInputs(options: ScanOptions): Promise<TvInput[]> {
+export async function runAdbCommand(options: AdbRunOptions & { command: string }): Promise<string> {
   const shell = options.shell ?? adbShell;
   const interval = options.pollIntervalMs ?? 3_000;
-  const base = { host: options.host, key: options.key, command: "dumpsys tv_input" };
+  const base = { host: options.host, key: options.key, command: options.command };
   const controller = new AbortController();
   const trusted = () => shell({ ...base, askToTrust: false, signal: controller.signal });
   let asked = false;
@@ -39,9 +40,8 @@ export async function scanTvInputs(options: ScanOptions): Promise<TvInput[]> {
     return null;
   };
 
-  let dump: string;
   try {
-    dump = await new Promise<string>((resolve, reject) => {
+    return await new Promise<string>((resolve, reject) => {
       const onStage = (stage: AdbStage) => {
         options.onStage?.(stage);
         if (stage === "confirm-on-tv" && !asked) {
@@ -60,15 +60,18 @@ export async function scanTvInputs(options: ScanOptions): Promise<TvInput[]> {
     controller.abort();
     options.onStage?.("retrying");
     try {
-      dump = await shell({ ...base, askToTrust: false });
+      return await shell({ ...base, askToTrust: false });
     } catch (retryErr) {
       throw retryErr instanceof AdbError && retryErr.code === "rejected" ? err : retryErr;
     }
   } finally {
     controller.abort();
   }
+}
 
-  const inputs = parseTvInputDump(dump);
+/** Reads the TV's inputs over ADB. */
+export async function scanTvInputs(options: AdbRunOptions): Promise<TvInput[]> {
+  const inputs = parseTvInputDump(await runAdbCommand({ ...options, command: "dumpsys tv_input" }));
   if (inputs.length === 0) {
     throw new AdbError("protocol", "The TV answered, but listed no inputs that can be selected.");
   }

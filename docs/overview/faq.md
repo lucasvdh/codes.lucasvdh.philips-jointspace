@@ -152,6 +152,8 @@ Android Philips TVs have no API to list or select their inputs, so the app opens
 
 ### How do I report a problem?
 
-The app's settings page (in the Homey app, under **Settings → Apps → Philips TV**) has a built-in **Diagnostic report** generator. Pick your TV from the list, click **Generate report**, and paste the output into a new [GitHub issue](https://github.com/lucasvdh/codes.lucasvdh.philips-jointspace/issues). If the TV isn't paired yet, try pairing once, then switch to the **By IP address** tab and run a probe against the TV's IP. That report includes what happened during your pairing attempt and sends a test pairing request, so a PIN may appear on the TV.
+The app's settings page (in the Homey app, under **Settings → Apps → Philips TV → Configure**) has a built-in **Diagnostic report**. Open it, press **Generate report**, and paste the output into a new [GitHub issue](https://github.com/lucasvdh/codes.lucasvdh.philips-jointspace/issues). If the TV isn't paired yet, try pairing once, then choose **TV that isn't paired yet** and enter the TV's IP address. That report includes what happened during your pairing attempt and sends a test pairing request, so a PIN may appear on the TV.
+
+On Android TVs the report can also include what only Android itself knows, read over ADB: the model and Android version, every input the TV lists and the app on screen. This works once Homey is connected over ADB, see [Reading the inputs from the TV](../guides/switching-inputs.md#reading-the-inputs-from-the-tv); you can also connect from the report page, under **Android details (ADB)**. The report never asks anything on the TV, and leaves out the serial number and MAC addresses.
 
 The report runs in the background with live progress updates, so even slow or partially-unreachable TVs eventually produce a usable report. Credentials and other secrets are automatically redacted.

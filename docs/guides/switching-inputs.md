@@ -63,6 +63,8 @@ ADB (Android Debug Bridge) is how developers connect a computer to an Android de
 
 After saving, the **Switch to input** card lists these inputs, under the names you gave them.
 
+Once Homey is connected, diagnostic reports also include the Android details of the TV, as long as debugging is on. You can connect from the report page too, under **Diagnostic report → Android details (ADB)**.
+
 {% hint style="warning" %}
 While debugging is on, any device on your network that the TV trusts can control the TV. Once the inputs are saved, Homey doesn't need it any more: turn **USB debugging** off again in **Developer options**. The input ids don't change. To make the TV forget Homey's key as well, choose **Revoke USB debugging authorisations**.
 {% endhint %}

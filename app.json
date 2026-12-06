@@ -104,6 +104,16 @@
       "method": "post",
       "path": "/inputs/scan",
       "public": false
+    },
+    "adbStatus": {
+      "method": "get",
+      "path": "/adb/status",
+      "public": false
+    },
+    "adbConnect": {
+      "method": "post",
+      "path": "/adb/connect",
+      "public": false
     }
   },
   "flow": {
