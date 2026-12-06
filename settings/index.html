@@ -794,11 +794,24 @@
       var text = $('output').value;
       if (!text) return;
       var done = function (ok) { notice($('report-notice'), ok ? 'success' : 'error', t(ok ? 'settings.copied' : 'settings.copy_failed')); };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
+      // In my.homey.app this page is a cross-origin iframe without clipboard-write, so the
+      // Clipboard API is refused there; copying the selection still works within the click.
+      var output = $('output');
+      var scrollTop = output.scrollTop;
+      output.focus();
+      output.select();
+      output.setSelectionRange(0, text.length);
+      var copied = false;
+      try { copied = document.execCommand('copy'); } catch (e) { copied = false; }
+      if (copied) {
+        window.getSelection().removeAllRanges();
+        output.blur();
+        output.scrollTop = scrollTop;
+        done(true);
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
       } else {
-        $('output').select();
-        try { done(document.execCommand('copy')); } catch (e) { done(false); }
+        done(false);
       }
     });
 
