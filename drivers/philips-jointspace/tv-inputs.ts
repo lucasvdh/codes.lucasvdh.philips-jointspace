@@ -118,23 +118,100 @@ function kindFromServiceName(id: string): InputKind {
  * on "Other" without switching, and app inputs aren't inputs. TvInputHardwareInfo
  * id n gives the type and HDMI port of …/HW<n>.
  */
+export interface TvInputHardware {
+  /** The hardware device id, as Android numbers it. */
+  deviceId: number;
+  type: number;
+  kind: InputKind;
+  hdmiPort?: number;
+  /** The input id Android maps this hardware to, if any. */
+  inputId?: string;
+}
+
+export interface CecDevice {
+  name: string;
+  /** The HDMI port it's on. */
+  port?: number;
+  logicalAddress?: string;
+  physicalAddress?: string;
+  deviceType?: number;
+  vendorId?: number;
+}
+
+/** Lines of an indented "name:" block in a dumpsys dump. */
+function dumpBlock(dump: string, name: string): string[] {
+  const lines = dump.split(/\r?\n/);
+  const start = lines.findIndex((line) => line.trim().startsWith(`${name}:`));
+  if (start < 0) return [];
+  const indent = lines[start].search(/\S/);
+  const block: string[] = [];
+  for (const line of lines.slice(start + 1)) {
+    if (line.trim() === "") continue;
+    if (line.search(/\S/) <= indent) break;
+    block.push(line.trim());
+  }
+  return block;
+}
+
+/** The TV's input hardware, with the input id Android maps each one to. */
+export function parseTvInputHardware(dump: string): TvInputHardware[] {
+  const inputIds = new Map<number, string>();
+  for (const line of dumpBlock(dump, "mHardwareInputIdMap")) {
+    const match = /^(\d+): (\S+)$/.exec(line);
+    if (match) inputIds.set(Number(match[1]), match[2]);
+  }
+  const hardware = new Map<number, TvInputHardware>();
+  for (const match of dump.matchAll(/TvInputHardwareInfo \{id=(\d+), type=(\d+)([^}]*)\}/g)) {
+    const deviceId = Number(match[1]);
+    if (hardware.has(deviceId)) continue;
+    const type = Number(match[2]);
+    const port = /hdmi_port=(\d+)/.exec(match[3])?.[1];
+    const entry: TvInputHardware = { deviceId, type, kind: HARDWARE_KINDS[type] ?? "other" };
+    if (port !== undefined) entry.hdmiPort = Number(port);
+    const inputId = inputIds.get(deviceId);
+    if (inputId) entry.inputId = inputId;
+    hardware.set(deviceId, entry);
+  }
+  return [...hardware.values()].sort((a, b) => a.deviceId - b.deviceId);
+}
+
+/** Devices the TV sees over HDMI-CEC, such as a SHIELD or a soundbar. */
+export function parseCecDevices(dump: string): CecDevice[] {
+  const devices: CecDevice[] = [];
+  for (const line of dumpBlock(dump, "mHdmiDeviceList")) {
+    const field = (name: string) => new RegExp(`${name}: (.*?)(?= \\w+: |$)`).exec(line)?.[1]?.trim();
+    const name = field("display_name");
+    if (name === undefined) continue;
+    const device: CecDevice = { name };
+    const port = field("port_id");
+    if (port !== undefined && /^\d+$/.test(port)) device.port = Number(port);
+    const logical = field("logical_address");
+    if (logical) device.logicalAddress = logical;
+    const physical = field("physical_address");
+    if (physical) device.physicalAddress = physical;
+    const deviceType = field("device_type");
+    if (deviceType && /^\d+$/.test(deviceType)) device.deviceType = Number(deviceType);
+    const vendor = field("vendor_id");
+    if (vendor && /^\d+$/.test(vendor)) device.vendorId = Number(vendor);
+    devices.push(device);
+  }
+  return devices;
+}
+
 export function parseTvInputDump(dump: string): TvInput[] {
   const ids = new Set<string>();
   for (const match of dump.matchAll(/TvInputInfo\{id=([^,\s}]+)/g)) ids.add(match[1]);
 
-  const hardware = new Map<number, { type: number; hdmiPort?: number }>();
-  for (const match of dump.matchAll(/TvInputHardwareInfo \{id=(\d+), type=(\d+)([^}]*)\}/g)) {
-    const id = Number(match[1]);
-    if (hardware.has(id)) continue;
-    const port = /hdmi_port=(\d+)/.exec(match[3])?.[1];
-    hardware.set(id, { type: Number(match[2]), hdmiPort: port === undefined ? undefined : Number(port) });
-  }
+  // Android's own map from hardware to input id; the HW<n> suffix is only a fallback, it needn't be the device id.
+  const hardware = parseTvInputHardware(dump);
+  const byInputId = new Map(hardware.filter((h) => h.inputId).map((h) => [h.inputId as string, h]));
+  const byDeviceId = new Map(hardware.map((h) => [h.deviceId, h]));
 
   const found: Array<Omit<TvInput, "label"> & { hw: number }> = [];
   for (const id of ids) {
     const hw = /\/HW(\d+)$/.exec(id)?.[1];
     if (hw === undefined) continue;
-    const info = hardware.get(Number(hw));
+    const info = byInputId.get(id) ?? (byInputId.size === 0 ? byDeviceId.get(Number(hw)) : undefined);
     const kind = (info && HARDWARE_KINDS[info.type]) ?? kindFromServiceName(id);
     const input: Omit<TvInput, "label"> & { hw: number } = { id, kind, hw: Number(hw) };
     if (kind === "hdmi" && info?.hdmiPort !== undefined && info.hdmiPort > 0) input.port = info.hdmiPort;

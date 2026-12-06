@@ -8,7 +8,9 @@ import {
   hdmiInputScheme,
   effectiveInputs,
   hdmiPortFromLabel,
+  parseCecDevices,
   parseTvInputDump,
+  parseTvInputHardware,
   passthroughUri,
   sanitizeInputs,
   selectInputIntent,
@@ -119,4 +121,58 @@ test("edited lists only take hardware input ids", () => {
   assert.throws(() => sanitizeInputs([{ id: "a.b/.C/HW1", label: "" }]));
   assert.throws(() => sanitizeInputs([{ id: "a.b/.C/HW1", label: "x" }, { id: "a.b/.C/HW1", label: "y" }]));
   assert.throws(() => sanitizeInputs("nope"));
+});
+
+test("the hardware map decides what an input is, not the HW number in its id", () => {
+  // As on newer TVs: HDMI 1-4 are HW2-HW5, but hardware 2 is a component input.
+  const hw = (id: number, type: number, port?: number) =>
+    `    TvInputHardwareInfo {id=${id}, type=${type}, audio_type=0, audio_addr=, ${port ? `hdmi_port=${port}, ` : ""}cable_connection_status=2}`;
+  const info = (id: string) => `    ${id}: TvInputInfo{id=${id}, pkg=com.mediatek.tis, service=x}`;
+  const dump = [
+    "  mHardwareList:",
+    hw(2, 6), hw(3, 2), hw(10, 9, 1), hw(11, 9, 2), hw(12, 9, 3), hw(13, 9, 4),
+    "  mHardwareInputIdMap: deviceId -> inputId",
+    "    10: com.mediatek.tis/.HdmiInputService/HW2",
+    "    11: com.mediatek.tis/.HdmiInputService/HW3",
+    "    12: com.mediatek.tis/.HdmiInputService/HW4",
+    "    13: com.mediatek.tis/.HdmiInputService/HW5",
+    "    3: com.mediatek.tis/.TunerInputService/HW0",
+    "  mInputMap: inputId -> inputInfo",
+    info("com.mediatek.tis/.HdmiInputService/HW2"),
+    info("com.mediatek.tis/.HdmiInputService/HW3"),
+    info("com.mediatek.tis/.HdmiInputService/HW4"),
+    info("com.mediatek.tis/.HdmiInputService/HW5"),
+    info("com.mediatek.tis/.TunerInputService/HW0"),
+  ].join("\n");
+  assert.deepEqual(
+    parseTvInputDump(dump).map((i) => `${i.label}=${i.id}`),
+    [
+      "HDMI 1=com.mediatek.tis/.HdmiInputService/HW2",
+      "HDMI 2=com.mediatek.tis/.HdmiInputService/HW3",
+      "HDMI 3=com.mediatek.tis/.HdmiInputService/HW4",
+      "HDMI 4=com.mediatek.tis/.HdmiInputService/HW5",
+      "TV=com.mediatek.tis/.TunerInputService/HW0",
+    ],
+  );
+});
+
+test("the hardware list and the CEC devices are read from the dump", () => {
+  const hardware = parseTvInputHardware(DUMP);
+  assert.equal(hardware.length, 20);
+  assert.deepEqual(hardware.find((h) => h.deviceId === 12), {
+    deviceId: 12,
+    type: 6,
+    kind: "component",
+    inputId: "com.mediatek.tvinput/.component.ComponentInputService/HW2",
+  });
+  assert.deepEqual(hardware.find((h) => h.deviceId === 5), {
+    deviceId: 5,
+    type: 9,
+    kind: "hdmi",
+    hdmiPort: 1,
+    inputId: "com.mediatek.tvinput/.hdmi.HDMIInputService/HW5",
+  });
+  assert.deepEqual(parseCecDevices(DUMP), [
+    { name: "SHIELD", port: 1, logicalAddress: "0x0B", physicalAddress: "0x1100", deviceType: 4, vendorId: 1099 },
+  ]);
 });
