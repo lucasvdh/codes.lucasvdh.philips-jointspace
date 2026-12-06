@@ -1,4 +1,16 @@
 {
+  "3.10.2": {
+    "en": "Newer Philips Google TVs that don't switch inputs: on the app's Inputs page, \"How to switch\" now offers other ways to try with Test, including ADB, which keeps USB debugging on. Switching over ADB is no longer done automatically.",
+    "nl": "Nieuwere Philips Google TV's die niet van ingang wisselen: op de pagina Ingangen van de app biedt \"Hoe schakelen\" nu andere manieren om met Test te proberen, waaronder ADB, waarbij USB-foutopsporing aan blijft. Schakelen via ADB gebeurt niet meer automatisch.",
+    "de": "Neuere Philips Google TVs, die den Eingang nicht wechseln: Auf der Seite „Eingänge“ der App bietet „Umschaltmethode“ jetzt weitere Wege zum Ausprobieren mit „Test“, darunter ADB, bei dem USB-Debugging eingeschaltet bleibt. Über ADB wird nicht mehr automatisch umgeschaltet.",
+    "fr": "Philips Google TV récents qui ne changent pas d'entrée : sur la page Entrées de l'application, « Méthode de changement » propose désormais d'autres façons à essayer avec Test, dont ADB, qui garde le débogage USB activé. Le changement par ADB n'est plus automatique.",
+    "it": "Philips Google TV più recenti che non cambiano ingresso: nella pagina Ingressi dell'app, «Come cambiare» offre ora altri modi da provare con Test, tra cui ADB, che lascia attivo il debug USB. Il cambio tramite ADB non avviene più in automatico.",
+    "sv": "Nyare Philips Google TV som inte byter ingång: på appens sida Ingångar finns nu \"Hur byta\" med fler sätt att prova med Test, bland annat ADB, där USB-felsökning förblir på. Byte via ADB sker inte längre automatiskt.",
+    "no": "Nyere Philips Google TV-er som ikke bytter inngang: på appens side Innganger tilbyr \"Hvordan bytte\" nå andre måter å prøve med Test, blant annet ADB, der USB-feilsøking blir stående på. Bytte via ADB skjer ikke lenger automatisk.",
+    "es": "Philips Google TV recientes que no cambian de entrada: en la página Entradas de la app, «Cómo cambiar» ofrece ahora otras formas de probar con Test, incluida ADB, que mantiene activada la depuración USB. El cambio por ADB ya no es automático.",
+    "da": "Nyere Philips Google TV, der ikke skifter indgang: på appens side Indgange tilbyder \"Sådan skiftes\" nu andre måder at prøve med Test, bl.a. ADB, hvor USB-fejlfinding forbliver slået til. Skift via ADB sker ikke længere automatisk.",
+    "pl": "Nowsze telewizory Philips Google TV, które nie przełączają wejść: na stronie Wejścia w aplikacji opcja „Sposób przełączania” oferuje teraz inne sposoby do wypróbowania przyciskiem Test, w tym ADB, przy którym debugowanie USB pozostaje włączone. Przełączanie przez ADB nie odbywa się już automatycznie."
+  },
   "3.10.1": {
     "en": "Switching inputs now works on newer Philips Google TVs that ignored it: once the inputs are scanned, the app switches over ADB (USB debugging must stay on). The app uses about a quarter less memory, and recovers by itself when the TV drops an idle connection.",
     "nl": "Schakelen van ingang werkt nu ook op nieuwere Philips Google TV's die het negeerden: na het scannen van de ingangen schakelt de app via ADB (USB-foutopsporing moet aan blijven). De app gebruikt ongeveer een kwart minder geheugen en herstelt zelf wanneer de tv een ongebruikte verbinding sluit.",

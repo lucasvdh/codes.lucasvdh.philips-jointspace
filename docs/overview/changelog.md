@@ -8,6 +8,17 @@ Here, you'll find a list of meaningful changes made to the app, with the most re
 
 <details>
 
+<summary>v3.10.2 - 2026-12</summary>
+
+#### Changes
+
+* **How to switch** on the Inputs page (issue [#105](https://github.com/lucasvdh/codes.lucasvdh.philips-jointspace/issues/105)). 2023 Philips Google TVs accept `SELECTURI` over JointSpace but don't switch; what works there is `VIEW` with the passthrough URI as intent data, and JointSpace doesn't pass intent data on. The page offers the standard `SELECTURI`, two other JointSpace forms (the URI not encoded, `VIEW` with the URI as extra) and ADB with the `VIEW` intent. **Test** and the Flow cards use the chosen method.
+* Switching over ADB is no longer tried automatically, as it was in 3.10.1. The ADB route now sends the `VIEW` intent; `SELECTURI` over ADB was accepted by `am start` even where PlayTv ignores it.
+
+</details>
+
+<details>
+
 <summary>v3.10.1 - 2026-12</summary>
 
 #### Fixes
