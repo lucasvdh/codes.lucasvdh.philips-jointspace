@@ -168,6 +168,8 @@ test("POST sends JSON with the version prefix and asks for JSON", async () => {
   on("POST", "/6/input/key", (_r, res) => send(res, 200, ""));
   await httpApi().sendKey("VolumeUp");
   const [req] = seen;
+  assert.equal(req.headers["content-length"], String(Buffer.byteLength('{"key":"VolumeUp"}')));
+  assert.equal(req.headers["transfer-encoding"], undefined);
   assert.equal(req.method, "POST");
   assert.equal(req.url, "/6/input/key");
   assert.deepEqual(JSON.parse(req.body), { key: "VolumeUp" });
@@ -216,7 +218,9 @@ test("a closed port is OfflineError", async () => {
 
 test("a TV that doesn't answer in time is OfflineError", async () => {
   on("GET", "/6/slow", () => undefined);
+  const started = Date.now();
   await assert.rejects(request(httpApi(), { path: "slow", timeoutMs: 300 }), (e: Error) => e instanceof OfflineError && /timed out/.test(e.message));
+  assert.ok(Date.now() - started < 1500, "the request's own timeout applies");
 });
 
 test("a reset connection is retried once and then succeeds", async () => {
@@ -286,7 +290,9 @@ function parseDigest(header: string): Record<string, string> {
   return out;
 }
 
-/** A Restlet-like digest server: a nonce only works on the connection it was issued on. */
+const lastNc = new Map<string, number>();
+
+/** A Restlet-like digest server: a nonce only works on the connection it was issued on, with a rising nc. */
 function digestReply(state: { nonces: Map<string, Socket>; challenges: number; stale?: Set<string> }, body: string): Reply {
   return (req, res) => {
     const auth = req.headers.authorization;
@@ -302,6 +308,9 @@ function digestReply(state: { nonces: Map<string, Socket>; challenges: number; s
     if (state.stale?.has(p.nonce)) return challenge();
     const socket = state.nonces.get(p.nonce);
     if (!socket) return challenge();
+    const nc = parseInt(p.nc, 16);
+    if (!(nc > (lastNc.get(p.nonce) ?? 0))) return challenge();
+    lastNc.set(p.nonce, nc);
     if (socket !== req.socket) return void req.socket.destroy();
     const expected = md5(`${md5(`${USER}:${REALM}:${PASS}`)}:${p.nonce}:${p.nc}:${p.cnonce}:${p.qop}:${md5(`${req.method}:${p.uri}`)}`);
     if (p.username !== USER || p.response !== expected || p.opaque !== "op1" || p.uri !== req.url) return challenge();
@@ -319,7 +328,7 @@ test("digest auth answers the challenge on the same connection and reuses it aft
   assert.equal(seen.length, 3);
 });
 
-test("digest auth signs POST bodies and paths with a query", async () => {
+test("digest auth signs POST requests", async () => {
   const state = { nonces: new Map<string, Socket>(), challenges: 0 };
   on("POST", "/6/input/key", digestReply(state, ""));
   await httpsApi({ user: USER, pass: PASS }).sendKey("Mute");
@@ -347,4 +356,90 @@ test("without credentials no Authorization header is sent", async () => {
   on("GET", "/6/powerstate", (_r, res) => send(res, 200, '{"powerstate":"On"}', "application/json"));
   await httpApi().getPowerState();
   assert.equal(seen[0].headers.authorization, undefined);
+});
+
+// --- behaviour carried over from axios -------------------------------------
+
+test("a byte order mark before the JSON is ignored", async () => {
+  on("GET", "/6/bom", (_r, res) => send(res, 200, "﻿{\"a\":1}", "application/json"));
+  assert.deepEqual(await request(httpApi(), { path: "bom" }), { a: 1 });
+});
+
+test("a redirect from HTTP to the TV's HTTPS port accepts its self-signed certificate", async () => {
+  on("GET", "/6/upgrade", (_r, res) => { res.writeHead(301, { Location: `https://${HOST}:${httpsPort}/6/secure` }); res.end(); });
+  on("GET", "/6/secure", (_r, res) => send(res, 200, '{"tls":true}', "application/json"));
+  assert.deepEqual(await request(httpApi(), { path: "upgrade" }), { tls: true });
+});
+
+test("the timeout runs until the headers; a slow body that keeps coming is fine", async () => {
+  on("GET", "/6/trickle", (_r, res) => {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    const parts = ['{"a":', "1", "}"];
+    const next = () => (parts.length > 1 ? (res.write(parts.shift()), setTimeout(next, 200)) : res.end(parts.shift()));
+    next();
+  });
+  assert.deepEqual(await request(httpApi(), { path: "trickle", timeoutMs: 300 }), { a: 1 });
+});
+
+test("a response that stalls after its headers is retried once", async () => {
+  let calls = 0;
+  on("GET", "/6/stall", (_r, res) => {
+    calls += 1;
+    res.writeHead(200, { "Content-Type": "application/json" });
+    if (calls === 1) res.write('{"a":');
+    else res.end('{"a":2}');
+  });
+  assert.deepEqual(await request(httpApi(), { path: "stall", timeoutMs: 300 }), { a: 2 });
+  assert.equal(calls, 2);
+});
+
+test("a POST redirected with 303 continues as GET without a body; 307 repeats the POST", async () => {
+  on("POST", "/6/see-other", (_r, res) => { res.writeHead(303, { Location: "/6/result" }); res.end(); });
+  on("GET", "/6/result", (r, res) => send(res, 200, JSON.stringify({ method: r.method, body: r.body }), "application/json"));
+  on("POST", "/6/temporary", (_r, res) => { res.writeHead(307, { Location: "/6/target" }); res.end(); });
+  on("POST", "/6/target", (r, res) => send(res, 200, JSON.stringify({ method: r.method, body: r.body }), "application/json"));
+  const api = httpApi();
+  assert.deepEqual(await request(api, { method: "POST", path: "see-other", data: { a: 1 } }), { method: "GET", body: "" });
+  assert.deepEqual(await request(api, { method: "POST", path: "temporary", data: { a: 1 } }), { method: "POST", body: '{"a":1}' });
+});
+
+test("a redirect loop ends with an error", async () => {
+  on("GET", "/6/loop", (_r, res) => { res.writeHead(302, { Location: "/6/loop" }); res.end(); });
+  await assert.rejects(request(httpApi(), { path: "loop" }), /Too many redirects/);
+  assert.equal(seen.length, 6);
+});
+
+test("queued HTTPS requests only start their timeout when it's their turn", async () => {
+  on("GET", "/6/turn", (_r, res) => setTimeout(() => send(res, 200, "{}", "application/json"), 120));
+  const api = httpsApi();
+  // Four requests take ~480ms in a row; each may take 300ms of its own.
+  const results = await Promise.allSettled([1, 2, 3, 4].map(() => request(api, { path: "turn", timeoutMs: 300 })));
+  assert.deepEqual(results.map((r) => r.status), ["fulfilled", "fulfilled", "fulfilled", "fulfilled"]);
+});
+
+test("an app icon over HTTPS uses digest auth", async () => {
+  const state = { nonces: new Map<string, Socket>(), challenges: 0 };
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
+  const json = digestReply(state, "");
+  on("GET", "/6/applications/app.one/icon", (r, res) => {
+    // Answer like digestReply, but with image bytes once authorised.
+    const end = res.end.bind(res);
+    res.end = ((chunk?: unknown) => (res.statusCode === 200 ? end(png) : end(chunk as string))) as typeof res.end;
+    res.setHeader("X-Icon", "1");
+    json(r, res);
+  });
+  const icon = await httpsApi({ user: USER, pass: PASS }).getApplicationIcon("app.one");
+  assert.ok(icon?.body.equals(png));
+  assert.equal(state.challenges, 1);
+});
+
+test("after the TV closes an idle connection, digest auth recovers with a fresh challenge", async () => {
+  const state = { nonces: new Map<string, Socket>(), challenges: 0 };
+  on("GET", "/6/powerstate", digestReply(state, '{"powerstate":"On"}'));
+  const api = httpsApi({ user: USER, pass: PASS });
+  await api.getPowerState();
+  httpsServer.closeIdleConnections();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.deepEqual(await api.getPowerState(), { powerstate: "On" });
+  assert.deepEqual(await api.getPowerState(), { powerstate: "On" });
 });
