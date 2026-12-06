@@ -24,6 +24,8 @@ export interface AdbSnapshot {
   inputDump?: string;
   foregroundActivity?: string;
   playTvVersion?: string;
+  /** Which activities take the input-switching intents, and the TV app packages. */
+  tvAppIntents?: string;
 }
 
 // Filtered on the TV, so the serial number and MAC addresses never leave it.
@@ -41,6 +43,11 @@ export const ADB_REPORT_COMMAND = [
   "dumpsys activity activities 2>/dev/null | grep -m1 -E 'mResumedActivity|topResumedActivity'",
   `echo '${SECTION}playtv'`,
   "dumpsys package org.droidtv.playtv 2>/dev/null | grep -m1 versionName",
+  `echo '${SECTION}playtv_intents'`,
+  // Which TV app takes the intents the app switches inputs with; newer TVs may use another one.
+  "cmd package query-activities --brief -a org.droidtv.playtv.SELECTURI 2>&1 | head -5",
+  "cmd package query-activities --brief -a android.intent.action.WATCH_TV 2>&1 | head -5",
+  "pm list packages 2>/dev/null | grep -iE 'playtv|channels|tvcenter|livetv|wwtv' | head -10",
 ].join("; ");
 
 export function parseAdbReport(output: string): Omit<AdbSnapshot, "status"> {
@@ -73,6 +80,7 @@ export function parseAdbReport(output: string): Omit<AdbSnapshot, "status"> {
     inputDump: dump.trim(),
     foregroundActivity: foreground,
     playTvVersion,
+    tvAppIntents: sections.playtv_intents?.trim() || undefined,
   };
 }
 

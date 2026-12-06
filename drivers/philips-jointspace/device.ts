@@ -570,8 +570,31 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
       }
       return;
     }
+    if (await this.selectInputOverAdb(input)) return;
     await this.api.launchActivity(selectInputIntent(input.id));
     this.logToReport(`Sent: input ${input.label} (${input.id})`);
+  }
+
+  // Newer Google TVs accept activities/launch but ignore it; over ADB the TV says whether it started the input.
+  // Only tried once the inputs were scanned, so the TV trusts Homey, and skipped for a while after ADB failed.
+  private adbUnavailableUntil = 0;
+
+  private async selectInputOverAdb(input: Pick<TvInput, "id" | "label">): Promise<boolean> {
+    if (this.getInputList().origin !== "scan" || Date.now() < this.adbUnavailableUntil) return false;
+    const adb = require("./adb-switch") as typeof import("./adb-switch");
+    const { loadOrCreateAdbKey } = require("./adb-client") as typeof import("./adb-client");
+    try {
+      const key = loadOrCreateAdbKey(adb.ADB_KEY_PATH, adb.ADB_KEY_NAME);
+      const result = await adb.switchInputOverAdb({ host: this.deviceSettings.ipAddress, key, inputId: input.id });
+      this.logToReport(`Sent: input ${input.label} (${input.id}) over ADB, ${result.method}: ${result.output.split("\n")[0]}`);
+      return true;
+    } catch (err) {
+      const code = (err as { code?: string }).code;
+      // The TV answered but couldn't start the input: that's worth seeing, and trying JointSpace still makes sense.
+      this.logToReport(`Switching ${input.label} over ADB failed (${code ?? "error"}): ${(err as Error).message}`);
+      if (code !== "protocol") this.adbUnavailableUntil = Date.now() + 10 * 60_000;
+      return false;
+    }
   }
 
   async sendGoogleAssistantSearch(query: string): Promise<void> {

@@ -8,6 +8,7 @@ import type {
 import { JointspaceApi } from "./drivers/philips-jointspace/jointspace-api";
 import type { ScanStage } from "./drivers/philips-jointspace/input-scan";
 import type { AdbSnapshot } from "./drivers/philips-jointspace/adb-report";
+import { ADB_KEY_NAME, ADB_KEY_PATH } from "./drivers/philips-jointspace/adb-switch";
 import { InputList, sanitizeInputs, TvInput } from "./drivers/philips-jointspace/tv-inputs";
 
 // Loaded on first use: only the settings page needs them, and every module loaded stays in memory.
@@ -38,8 +39,6 @@ const EVENT_ADB_COMPLETE = "philips-tv:adb:complete";
 const EVENT_ADB_ERROR = "philips-tv:adb:error";
 
 // /userdata survives app updates and isn't readable through the settings API.
-const ADB_KEY_PATH = "/userdata/adbkey.json";
-const ADB_KEY_NAME = "Homey (Philips TV app)";
 
 const SCAN_MESSAGES: Record<ScanStage, string> = {
   connecting: "Connecting to the TV's debugging port…",

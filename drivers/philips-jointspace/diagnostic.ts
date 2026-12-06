@@ -665,6 +665,14 @@ function renderAdb(adb: AdbSnapshot, lines: string[]): void {
     lines.push("- none");
   }
   lines.push("");
+  if (adb.tvAppIntents) {
+    lines.push("### TV app intents");
+    lines.push("");
+    lines.push("```");
+    lines.push(adb.tvAppIntents);
+    lines.push("```");
+    lines.push("");
+  }
   lines.push("### Input hardware");
   lines.push("");
   if (adb.hardware?.length) {
