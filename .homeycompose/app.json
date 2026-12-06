@@ -83,6 +83,26 @@
       "method": "post",
       "path": "/probe-ip",
       "public": false
+    },
+    "getInputs": {
+      "method": "get",
+      "path": "/inputs",
+      "public": false
+    },
+    "saveInputs": {
+      "method": "put",
+      "path": "/inputs",
+      "public": false
+    },
+    "testInput": {
+      "method": "post",
+      "path": "/inputs/test",
+      "public": false
+    },
+    "scanInputs": {
+      "method": "post",
+      "path": "/inputs/scan",
+      "public": false
     }
   }
 }

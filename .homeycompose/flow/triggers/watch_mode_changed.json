@@ -1,0 +1,110 @@
+{
+  "id": "watch_mode_changed",
+  "highlight": true,
+  "title": {
+    "en": "Started watching ...",
+    "nl": "Begon te kijken naar ...",
+    "de": "Wiedergabe gewechselt zu ...",
+    "fr": "Lecture passée à ...",
+    "it": "Iniziata la visione di ...",
+    "sv": "Började titta på ...",
+    "no": "Begynte å se på ...",
+    "es": "Empezó a ver ...",
+    "da": "Begyndte at se ...",
+    "pl": "Rozpoczęto oglądanie ..."
+  },
+  "titleFormatted": {
+    "en": "Started watching [[mode]]",
+    "nl": "Begon te kijken naar [[mode]]",
+    "de": "Wiedergabe gewechselt zu [[mode]]",
+    "fr": "Lecture passée à [[mode]]",
+    "it": "Iniziata la visione di [[mode]]",
+    "sv": "Började titta på [[mode]]",
+    "no": "Begynte å se på [[mode]]",
+    "es": "Empezó a ver [[mode]]",
+    "da": "Begyndte at se [[mode]]",
+    "pl": "Rozpoczęto oglądanie [[mode]]"
+  },
+  "hint": {
+    "en": "Android TVs only. Fires when the TV switches between the tuner, an external input and an app.",
+    "nl": "Alleen Android-tv's. Gaat af als de tv wisselt tussen de tuner, een externe ingang en een app.",
+    "de": "Nur Android-Fernseher. Löst aus, wenn der Fernseher zwischen Tuner, externem Eingang und App wechselt.",
+    "fr": "Téléviseurs Android uniquement. Se déclenche quand le téléviseur passe du tuner à une entrée externe ou à une application.",
+    "it": "Solo televisori Android. Si attiva quando il televisore passa tra sintonizzatore, ingresso esterno e app.",
+    "sv": "Endast Android-TV. Utlöses när TV:n växlar mellan tunern, en extern ingång och en app.",
+    "no": "Kun Android-TV-er. Utløses når TV-en bytter mellom tuneren, en ekstern inngang og en app.",
+    "es": "Solo televisores Android. Se activa cuando el televisor cambia entre el sintonizador, una entrada externa y una aplicación.",
+    "da": "Kun Android-tv'er. Udløses når tv'et skifter mellem tuneren, en ekstern indgang og en app.",
+    "pl": "Tylko telewizory z Androidem. Uruchamia się, gdy telewizor przełącza się między tunerem, wejściem zewnętrznym a aplikacją."
+  },
+  "args": [
+    {
+      "name": "device",
+      "type": "device",
+      "filter": "driver_id=philips-jointspace&capabilities=watch_mode"
+    },
+    {
+      "name": "mode",
+      "type": "dropdown",
+      "title": {
+        "en": "Watching",
+        "nl": "Kijkt naar",
+        "de": "Wiedergabe",
+        "fr": "Lecture",
+        "it": "In visione",
+        "sv": "Tittar på",
+        "no": "Ser på",
+        "es": "Viendo",
+        "da": "Ser",
+        "pl": "Oglądane"
+      },
+      "values": [
+        {
+          "id": "tv",
+          "title": {
+            "en": "TV",
+            "nl": "Tv",
+            "de": "TV",
+            "fr": "TV",
+            "it": "TV",
+            "sv": "TV",
+            "no": "TV",
+            "es": "TV",
+            "da": "TV",
+            "pl": "Telewizja"
+          }
+        },
+        {
+          "id": "external",
+          "title": {
+            "en": "External input",
+            "nl": "Externe ingang",
+            "de": "Externer Eingang",
+            "fr": "Entrée externe",
+            "it": "Ingresso esterno",
+            "sv": "Extern ingång",
+            "no": "Ekstern inngang",
+            "es": "Entrada externa",
+            "da": "Ekstern indgang",
+            "pl": "Wejście zewnętrzne"
+          }
+        },
+        {
+          "id": "app",
+          "title": {
+            "en": "App",
+            "nl": "App",
+            "de": "App",
+            "fr": "Application",
+            "it": "App",
+            "sv": "App",
+            "no": "App",
+            "es": "Aplicación",
+            "da": "App",
+            "pl": "Aplikacja"
+          }
+        }
+      ]
+    }
+  ]
+}

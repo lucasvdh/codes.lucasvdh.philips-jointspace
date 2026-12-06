@@ -2,221 +2,705 @@
 <html>
 <head>
   <script type="text/javascript" src="/homey.js" data-origin="settings"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <style>
-    html, body { height: 100%; margin: 0; }
-    body { padding: 1rem; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    h1 { font-size: 1.2rem; margin: 0 0 0.5rem 0; }
-    p.lead { color: #555; margin: 0 0 1rem 0; line-height: 1.4; font-size: 0.92rem; }
-    .tabs { display: flex; gap: 0.25rem; margin-bottom: 1rem; border-bottom: 1px solid #ddd; }
-    .tab { padding: 0.5rem 0.9rem; cursor: pointer; border: 1px solid transparent; border-bottom: none; border-radius: 4px 4px 0 0; font-size: 0.92rem; color: #555; background: transparent; }
-    .tab.active { background: white; border-color: #ddd; color: #2A63CC; margin-bottom: -1px; }
-    .pane { display: none; }
-    .pane.active { display: block; }
-    .row { display: flex; gap: 0.5rem; align-items: stretch; margin-bottom: 0.75rem; flex-wrap: wrap; }
-    select, input[type="text"] { flex: 1 1 200px; min-width: 0; max-width: 100%; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; font-size: 0.95rem; text-overflow: ellipsis; }
-    button { padding: 0.5rem 1rem; border-radius: 4px; border: 1px solid #2A63CC; background: #2A63CC; color: white; cursor: pointer; font-size: 0.95rem; }
-    button.secondary { background: white; color: #2A63CC; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    button:not(:disabled):hover { filter: brightness(1.05); }
-    textarea { width: 100%; height: 320px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.78rem; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; white-space: pre-wrap; overflow-wrap: anywhere; }
-    .status { margin-top: 0.5rem; padding: 0.5rem; border-radius: 4px; font-size: 0.88rem; display: none; }
-    .status.show { display: block; }
-    .status.ok { background: #e6f4ea; color: #1e6c33; }
-    .status.err { background: #fce8e8; color: #9b2222; }
-    .footer { margin-top: 1rem; font-size: 0.82rem; color: #666; line-height: 1.5; }
-    .hint { color: #666; font-size: 0.82rem; margin: -0.25rem 0 0.75rem 0; }
+    /*
+     * Own patterns from the "Homey App Settings" design system (.hs-*), with its
+     * token values. Everything else is Homey's Style Library (homey-*).
+     */
+    :root {
+      --hs-surface: #f4f4f6;
+      --hs-field: #ffffff;
+      --hs-text: var(--homey-text-color, #1d1d1f);
+      --hs-text-muted: var(--homey-text-color-light, #6b6b70);
+      --hs-line: var(--homey-line-color, #e3e3e8);
+      --hs-control-border: #8a8a8f;
+      --hs-primary-text: #0070cc;
+      --hs-success: #1b7f3a;
+      --hs-warning: #a35200;
+      --hs-danger: #c62828;
+      --hs-radius-default: 10px;
+      --hs-round: 9999px;
+    }
+    [hidden] { display: none !important; }
+
+    .hs-hint { display: block; font-size: 14px; line-height: 20px; color: var(--hs-text-muted); margin-top: 4px; }
+    .hs-hint a { color: var(--hs-primary-text); }
+    .hs-mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
+    input.homey-form-input.hs-mono, textarea.homey-form-textarea.hs-mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 14px; }
+    .hs-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+
+    /* homey.css styles every <button> without a homey-button class unless it has hy-nostyle; this resets the browser's own look. */
+    button.hs-back, button.hs-nav-row, button.hs-item-open, button.hs-link {
+      -webkit-appearance: none; appearance: none; margin: 0; border: 0; border-radius: 0; box-shadow: none;
+      background: transparent; width: auto; height: auto; min-width: 0; font: inherit; font-weight: 400;
+      text-transform: none; letter-spacing: normal; text-align: left; cursor: pointer;
+    }
+
+    /* Back link above the header of a subpage */
+    button.hs-back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: -8px 0 0 -2px; padding: 0 8px 0 0; font-size: 17px; line-height: 24px; color: var(--hs-primary-text); cursor: pointer; }
+    .hs-back::before { content: "‹"; font-size: 24px; line-height: 24px; margin-top: -2px; }
+    .hs-back:focus-visible { outline: 2px solid var(--hs-primary-text); outline-offset: 2px; }
+
+    /* NavList: rows that open a subpage */
+    .hs-nav-title { margin: 0 0 8px; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--hs-text-muted); }
+    .hs-nav-list { list-style: none; margin: 0 0 24px; padding: 0; border-top: 1px solid var(--hs-line); }
+    button.hs-nav-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 0; border-bottom: 1px solid var(--hs-line); color: var(--hs-text); }
+    .hs-nav-row::after { content: "›"; flex: none; font-size: 24px; line-height: 24px; color: var(--hs-text-muted); }
+    .hs-nav-row:focus-visible { outline: 2px solid var(--hs-primary-text); outline-offset: -2px; }
+    .hs-nav-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .hs-nav-label { font-size: 17px; line-height: 24px; }
+    .hs-nav-meta { font-size: 14px; line-height: 20px; color: var(--hs-text-muted); }
+
+    .hs-notice { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; margin: 16px 0; border-radius: var(--hs-radius-default); background: var(--hs-surface); font-size: 14px; line-height: 20px; color: var(--hs-text); }
+    .hs-notice-dot { flex: none; width: 10px; height: 10px; margin-top: 5px; border-radius: var(--hs-round); background: var(--hs-text-muted); }
+    .hs-notice.is-success .hs-notice-dot { background: var(--hs-success); }
+    .hs-notice.is-warning .hs-notice-dot { background: var(--hs-warning); }
+    .hs-notice.is-error .hs-notice-dot { background: var(--hs-danger); }
+
+    .hs-item-list { list-style: none; margin: 0 0 16px; padding: 0; border-top: 1px solid var(--hs-line); }
+    .hs-item { border-bottom: 1px solid var(--hs-line); }
+    .hs-item-row { display: flex; align-items: center; gap: 8px; min-height: 56px; }
+    button.hs-item-open { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 0; color: var(--hs-text); }
+    .hs-item-title { max-width: 100%; font-size: 17px; line-height: 24px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hs-item-meta { font-size: 14px; line-height: 20px; color: var(--hs-text-muted); }
+    .hs-item-edit { padding: 4px 0 16px; }
+    .hs-item-edit .homey-form-group { margin-bottom: 12px; }
+    .hs-item-edit-actions { display: flex; justify-content: space-between; align-items: center; }
+
+    /* Text buttons: Test, Done, Remove */
+    button.hs-link { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; font-size: 17px; line-height: 24px; color: var(--hs-primary-text); }
+    button.hs-link.is-danger { color: var(--hs-danger); }
+    button.hs-link:disabled { opacity: .4; cursor: default; }
+    button.hs-link:focus-visible, button.hs-item-open:focus-visible { outline: 2px solid var(--hs-primary-text); outline-offset: 2px; }
+    .hs-item-empty { padding: 12px 0; font-size: 14px; line-height: 20px; color: var(--hs-text-muted); border-bottom: 1px solid var(--hs-line); }
+    .hs-badge { display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; border-radius: var(--hs-round); background: var(--hs-surface); font-size: 14px; line-height: 20px; font-weight: 500; color: var(--hs-text); white-space: nowrap; }
+    .hs-badge::before { content: ""; width: 6px; height: 6px; border-radius: var(--hs-round); background: var(--hs-text-muted); }
+    .hs-badge.is-success::before { background: var(--hs-success); }
+    .hs-source { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 12px; font-size: 14px; line-height: 20px; color: var(--hs-text-muted); }
+
+    .hs-steps { list-style: none; counter-reset: hs-step; margin: 12px 0 16px; padding: 0; }
+    .hs-steps li { counter-increment: hs-step; position: relative; padding-left: 36px; margin-bottom: 12px; font-size: 14px; line-height: 20px; color: var(--hs-text); }
+    .hs-steps li::before { content: counter(hs-step); position: absolute; left: 0; top: -2px; width: 24px; height: 24px; border-radius: var(--hs-round); background: var(--hs-surface); font-size: 14px; line-height: 24px; font-weight: 700; text-align: center; }
+
+    .hs-progress { list-style: none; margin: 16px 0; padding: 0; }
+    .hs-progress li { position: relative; padding-left: 28px; min-height: 28px; font-size: 14px; line-height: 20px; color: var(--hs-text-muted); }
+    .hs-progress li::before { content: ""; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; box-sizing: border-box; border-radius: var(--hs-round); border: 2px solid var(--hs-control-border); }
+    .hs-progress li.is-active { color: var(--hs-text); font-weight: 500; }
+    .hs-progress li.is-active::before { border-color: var(--hs-primary-text); border-right-color: transparent; animation: hs-spin .8s linear infinite; }
+    .hs-progress li.is-done { color: var(--hs-text); }
+    .hs-progress li.is-done::before { border-color: var(--hs-success); background: var(--hs-success); }
+    .hs-progress li.is-failed { color: var(--hs-danger); font-weight: 500; }
+    .hs-progress li.is-failed::before { border-color: var(--hs-danger); background: var(--hs-danger); }
+    @keyframes hs-spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
-<h1>Diagnostic report</h1>
-<p class="lead">
-  Generates a snapshot of one TV: settings, cached state, capability values and the result of probing every Jointspace endpoint we use. The report stays on your device; nothing is auto-sent. Use it when reporting an issue.
-</p>
 
-<div class="tabs">
-  <button class="tab active" data-tab="paired">Paired device</button>
-  <button class="tab" data-tab="ip">By IP address</button>
-</div>
+<button type="button" class="hs-back hy-nostyle" id="back" hidden></button>
+<header class="homey-header">
+  <h1 class="homey-title" id="title">Philips TV</h1>
+  <p class="homey-subtitle" id="subtitle"></p>
+</header>
 
-<div class="pane active" id="pane-paired">
-  <div class="row">
-    <select id="device"></select>
-    <button id="generate">Generate report</button>
+<div class="hs-notice" id="page-notice" hidden><span class="hs-notice-dot"></span><span class="hs-notice-text"></span></div>
+
+<!-- ───────────── TVs (only with more than one) ───────────── -->
+<section id="screen-devices" hidden>
+  <ul class="hs-nav-list" id="device-list"></ul>
+  <p class="hs-nav-title" data-i18n="settings.other_title">Other</p>
+  <ul class="hs-nav-list">
+    <li><button type="button" class="hs-nav-row hy-nostyle" data-go="report-ip">
+      <span class="hs-nav-main"><span class="hs-nav-label" data-i18n="settings.menu_report_ip">TV that isn't paired yet</span><span class="hs-nav-meta" data-i18n="settings.menu_report_ip_meta">Diagnostic report by IP address</span></span>
+    </button></li>
+  </ul>
+</section>
+
+<!-- ───────────── Menu of one TV ───────────── -->
+<section id="screen-menu" hidden>
+  <ul class="hs-nav-list">
+    <li><button type="button" class="hs-nav-row hy-nostyle" data-go="inputs">
+      <span class="hs-nav-main"><span class="hs-nav-label" data-i18n="settings.menu_inputs">Inputs</span><span class="hs-nav-meta" id="menu-inputs-meta"></span></span>
+    </button></li>
+    <li><button type="button" class="hs-nav-row hy-nostyle" data-go="report">
+      <span class="hs-nav-main"><span class="hs-nav-label" data-i18n="settings.menu_report">Diagnostic report</span><span class="hs-nav-meta" data-i18n="settings.menu_report_meta">For a bug report or a question</span></span>
+    </button></li>
+  </ul>
+  <div id="menu-other">
+    <p class="hs-nav-title" data-i18n="settings.other_title">Other</p>
+    <ul class="hs-nav-list">
+      <li><button type="button" class="hs-nav-row hy-nostyle" data-go="report-ip">
+        <span class="hs-nav-main"><span class="hs-nav-label" data-i18n="settings.menu_report_ip">TV that isn't paired yet</span><span class="hs-nav-meta" data-i18n="settings.menu_report_ip_meta">Diagnostic report by IP address</span></span>
+      </button></li>
+    </ul>
   </div>
-  <p class="hint">Use this when the TV is paired with Homey, even if it's currently marked unavailable.</p>
-</div>
+  <span class="hs-hint"><a href="https://homey-philips-tv.gitbook.io/homey-philips-tv/" target="_blank" data-i18n="settings.docs_home">Documentation</a></span>
+</section>
 
-<div class="pane" id="pane-ip">
-  <div class="row">
-    <input id="ip" type="text" placeholder="e.g. 192.168.1.42" />
-    <button id="generate-ip">Probe IP</button>
+<!-- ───────────── Inputs ───────────── -->
+<section id="screen-inputs" hidden>
+  <div class="hs-notice" id="not-android" hidden>
+    <span class="hs-notice-dot"></span>
+    <span><strong data-i18n="settings.not_android_title">Nothing to set up.</strong> <span data-i18n="settings.not_android_body">This TV switches sources through the Philips API itself; the Switch to input card lists its own sources.</span></span>
   </div>
-  <p class="hint">Use this when discovery / pairing fails so option A isn't available yet. Try pairing once first, then run this: the report includes what happened during that attempt. It also sends a pairing request, so a PIN may appear on your TV; you can ignore it.</p>
-</div>
 
-<textarea id="output" placeholder="The report will appear here after you click 'Generate report' / 'Probe IP'." readonly></textarea>
-<div class="row" style="margin-top: 0.5rem;">
-  <button id="copy" class="secondary" disabled>Copy to clipboard</button>
-</div>
-<div id="status" class="status"></div>
+  <form class="homey-form" id="inputs-form" onsubmit="return false">
+    <p class="hs-source"><span class="hs-badge" id="origin"></span><span id="origin-hint"></span></p>
+    <div class="hs-notice" id="inputs-notice" hidden><span class="hs-notice-dot"></span><span class="hs-notice-text"></span></div>
+    <ul class="hs-item-list" id="input-list"></ul>
+    <div class="hs-actions" id="save-actions" style="margin-top:0" hidden>
+      <button type="button" class="homey-button-primary-full" id="save" data-i18n="settings.save">Save</button>
+      <button type="button" class="homey-button-transparent" id="discard" data-i18n="settings.discard">Discard changes</button>
+    </div>
 
-<p class="footer">
-  Paste the copied report into a new <a href="https://github.com/lucasvdh/codes.lucasvdh.philips-jointspace/issues/new" target="_blank">GitHub issue</a>. The report contains your TV's local IP, MAC address and model serial - these are only useful on your home network, not a security risk to share. If you'd rather strip them before sharing, edit the text after pasting.
-</p>
+    <p class="hs-nav-title" style="margin-top:24px" data-i18n="settings.more_title">More</p>
+    <ul class="hs-nav-list">
+      <li><button type="button" class="hs-nav-row hy-nostyle" data-go="scan">
+        <span class="hs-nav-main"><span class="hs-nav-label" data-i18n="settings.menu_scan">Scan inputs</span><span class="hs-nav-meta" data-i18n="settings.menu_scan_meta">Read the inputs and their ids from the TV</span></span>
+      </button></li>
+      <li><button type="button" class="hs-nav-row hy-nostyle" id="add-input">
+        <span class="hs-nav-main"><span class="hs-nav-label" data-i18n="settings.add_input">Add an input by id</span><span class="hs-nav-meta" data-i18n="settings.add_input_meta">When you know the id from adb</span></span>
+      </button></li>
+    </ul>
+    <button type="button" class="hs-link is-danger hy-nostyle" id="reset" data-i18n="settings.reset">Reset to defaults</button>
+  </form>
+
+  <span class="hs-hint" style="margin-top:16px"><a href="https://homey-philips-tv.gitbook.io/homey-philips-tv/guides/switching-inputs" target="_blank" data-i18n="settings.docs_link">How input switching works</a></span>
+</section>
+
+<!-- ───────────── Scan ───────────── -->
+<section id="screen-scan" hidden>
+  <ol class="hs-steps">
+    <li data-i18n="settings.scan_step_developer">On the TV, open Settings → All settings → About (or Device preferences → About) and select Build seven times, until it says you are a developer.</li>
+    <li data-i18n="settings.scan_step_debugging">Open Developer options and turn on USB debugging, and Network debugging if the TV has it.</li>
+    <li data-i18n="settings.scan_step_confirm">Press Scan inputs and confirm on the TV: tick "Always allow from this computer" and choose OK.</li>
+  </ol>
+  <button type="button" class="homey-button-primary-full" id="scan" data-i18n="settings.scan">Scan inputs</button>
+  <ol class="hs-progress" id="progress" hidden>
+    <li data-i18n="settings.stage_connect">Connect to the TV</li>
+    <li data-i18n="settings.stage_confirm">Confirm on the TV</li>
+    <li data-i18n="settings.stage_read">Read the inputs</li>
+  </ol>
+  <div class="hs-notice" id="scan-notice" hidden><span class="hs-notice-dot"></span><span class="hs-notice-text"></span></div>
+  <span class="hs-hint" style="margin-top:16px" data-i18n="settings.scan_after">Once the inputs are saved, Homey doesn't need debugging any more: you can turn it off again on the TV.</span>
+  <span class="hs-hint"><a href="https://homey-philips-tv.gitbook.io/homey-philips-tv/guides/switching-inputs#reading-the-inputs-from-the-tv" target="_blank" data-i18n="settings.scan_help">Help with scanning</a></span>
+</section>
+
+<!-- ───────────── Diagnostic report ───────────── -->
+<section id="screen-report" hidden>
+  <form class="homey-form" onsubmit="return false">
+    <div class="homey-form-group" id="ip-group" hidden>
+      <label class="homey-form-label" for="ip" data-i18n="settings.ip_label">IP address of the TV</label>
+      <input class="homey-form-input" id="ip" type="text" inputmode="decimal" placeholder="192.168.1.42" autocomplete="off" />
+      <span class="hs-hint" data-i18n="settings.ip_hint">Try pairing once first: the report includes what happened then. It also sends a pairing request, so a PIN may appear on the TV; you can ignore it.</span>
+    </div>
+
+    <button type="button" class="homey-button-primary-full" id="generate" data-i18n="settings.generate">Generate report</button>
+    <div class="hs-notice" id="report-notice" hidden><span class="hs-notice-dot"></span><span class="hs-notice-text"></span></div>
+
+    <div class="homey-form-group" style="margin-top:16px">
+      <label class="homey-form-label" for="output" data-i18n="settings.report_label">Report</label>
+      <textarea class="homey-form-textarea hs-mono" id="output" rows="10" readonly></textarea>
+    </div>
+    <button type="button" class="homey-button-secondary-shadow" id="copy" disabled data-i18n="settings.copy">Copy</button>
+    <span class="hs-hint" style="margin-top:12px">
+      <span data-i18n="settings.report_privacy">Paste it into a new GitHub issue. It contains the TV's local IP, MAC address and serial number; edit them out if you prefer.</span>
+      <a href="https://github.com/lucasvdh/codes.lucasvdh.philips-jointspace/issues/new" target="_blank" data-i18n="settings.new_issue">Open a GitHub issue</a>
+    </span>
+  </form>
+</section>
 
 <script>
   function onHomeyReady(Homey) {
-    const deviceSelect = document.getElementById('device');
-    const generateBtn = document.getElementById('generate');
-    const ipInput = document.getElementById('ip');
-    const generateIpBtn = document.getElementById('generate-ip');
-    const copyBtn = document.getElementById('copy');
-    const output = document.getElementById('output');
-    const status = document.getElementById('status');
-
-    function showStatus(kind, msg) {
-      status.className = 'status show ' + kind;
-      status.textContent = msg;
+    function $(id) { return document.getElementById(id); }
+    function t(key, tokens) {
+      var text = Homey.__(key);
+      if (!text || text === key) text = FALLBACK[key] || key;
+      Object.keys(tokens || {}).forEach(function (k) { text = text.split('__' + k + '__').join(tokens[k]); });
+      return text;
     }
-    function clearStatus() {
-      status.className = 'status';
-      status.textContent = '';
+    // English text in the HTML is the fallback when a key is missing.
+    var FALLBACK = {};
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      var key = el.getAttribute('data-i18n');
+      FALLBACK[key] = el.textContent.trim();
+      el.textContent = t(key);
+    });
+    Object.assign(FALLBACK, {
+      'settings.devices_title': 'TVs',
+      'settings.devices_subtitle': 'Choose a TV.',
+      'settings.menu_title': 'Overview',
+      'settings.menu_subtitle': 'Inputs and diagnostics for __name__.',
+      'settings.inputs_title': 'Inputs',
+      'settings.inputs_subtitle': 'The inputs the Switch to input card offers. Tap one to rename it.',
+      'settings.scan_title': 'Scan inputs',
+      'settings.scan_subtitle': 'Homey reads the inputs from the TV the way a developer\'s computer does (ADB). You only need to do this once.',
+      'settings.report_title': 'Diagnostic report',
+      'settings.report_subtitle': 'A snapshot of the TV\'s settings and the answers of every endpoint the app uses. Nothing is sent automatically.',
+      'settings.report_ip_title': 'TV that isn\'t paired yet',
+      'settings.report_ip_subtitle': 'A diagnostic report by IP address, for when pairing fails.',
+      'settings.list_failed': 'Could not list the TVs: __error__',
+      'settings.load_failed': 'Could not load the inputs: __error__',
+      'settings.menu_inputs_count': '__count__ inputs · __origin__',
+      'settings.menu_inputs_loading': 'Loading…',
+      'settings.menu_inputs_none': 'Sources come from the TV itself',
+      'settings.origin_default': 'Default',
+      'settings.origin_scan': 'Read from the TV',
+      'settings.origin_manual': 'Edited',
+      'settings.origin_default_hint': 'Usual ids for __model__; scan if one is wrong',
+      'settings.origin_saved_hint': 'saved __time__',
+      'settings.origin_unsaved_hint': 'not saved yet',
+      'settings.no_inputs': 'No inputs. Scan, add one, or reset to the defaults.',
+      'settings.input_name': 'Name',
+      'settings.input_id': 'Input id',
+      'settings.test': 'Test',
+      'settings.done': 'Done',
+      'settings.remove_input': 'Remove this input',
+      'settings.kind_hdmi_port': 'HDMI port __port__',
+      'settings.saved': 'Saved. The Switch to input card now lists these inputs.',
+      'settings.reset_confirm': 'Go back to the default HDMI 1-4 for this TV model? Names and scanned inputs are removed.',
+      'settings.reset_done': 'Back to the default HDMI 1-4 for this TV model.',
+      'settings.leave_confirm': 'You have unsaved changes to the inputs. Leave without saving?',
+      'settings.test_sent': 'Sent __name__ to the TV. If the TV shows "Other" or the wrong input, this id is wrong for your TV.',
+      'settings.scan_found': 'Found __count__ inputs. Check the names, try them with Test, and press Save.',
+      'settings.scan_confirm_now': 'Confirm on the TV: tick "Always allow from this computer" and choose OK.',
+      'settings.scan_start_failed': 'Could not start the scan: __error__',
+      'settings.scan_timeout': 'The scan did not finish. Check that the TV is on and try again.',
+      'settings.scan_err_refused': 'The TV refused the connection: debugging is off. Turn on USB debugging (and Network debugging, if the TV has it) in Developer options, then scan again.',
+      'settings.scan_err_unreachable': "Homey can't reach the TV. Check that it's on and that its IP address in the device settings is right.",
+      'settings.scan_err_timeout': 'Nobody confirmed the request on the TV in time. Scan again and confirm within two minutes; the question can take a few seconds to appear.',
+      'settings.scan_err_rejected': 'The TV refused the request. Scan again and choose OK; tick "Always allow" so it asks only once.',
+      'settings.scan_err_tls': 'This TV only offers wireless debugging with a pairing code, which the app does not support yet. You can still add the ids by hand; the guide explains how.',
+      'settings.scan_err_other': '__error__ See the guide for help.',
+      'settings.kind_tuner': 'Tuner', 'settings.kind_component': 'Component', 'settings.kind_composite': 'Composite', 'settings.kind_svideo': 'S-Video',
+      'settings.kind_scart': 'SCART', 'settings.kind_vga': 'VGA', 'settings.kind_dvi': 'DVI', 'settings.kind_displayport': 'DisplayPort', 'settings.kind_other': 'Input',
+      'settings.report_running': 'Running…',
+      'settings.report_ready': 'Report ready. Copy it and paste it into a new GitHub issue.',
+      'settings.report_failed': 'The report failed: __error__',
+      'settings.report_start_failed': 'Could not start the report: __error__',
+      'settings.report_timeout': 'No report within __seconds__ seconds. The TV may be unreachable.',
+      'settings.report_busy': 'A report is already running; wait for it to finish.',
+      'settings.ip_missing': 'Enter the IP address of the TV first.',
+      'settings.copied': 'Copied.',
+      'settings.copy_failed': 'Could not copy automatically; select the text and copy it.',
+    });
+    function errorText(err) { return (err && (err.message || err)) || 'unknown error'; }
+    function notice(node, kind, message) {
+      if (!message) { node.hidden = true; return; }
+      node.className = 'hs-notice' + (kind ? ' is-' + kind : '');
+      node.querySelector('.hs-notice-text').textContent = message;
+      node.hidden = false;
+    }
+    function el(tag, attrs, children) {
+      var node = document.createElement(tag);
+      Object.keys(attrs || {}).forEach(function (k) {
+        if (k === 'text') node.textContent = attrs[k];
+        else if (k === 'className') node.className = attrs[k];
+        else node.setAttribute(k, attrs[k]);
+      });
+      (children || []).forEach(function (c) { node.appendChild(c); });
+      return node;
     }
 
-    document.querySelectorAll('.tab').forEach(function (t) {
-      t.addEventListener('click', function () {
-        document.querySelectorAll('.tab').forEach(function (x) { x.classList.remove('active'); });
-        document.querySelectorAll('.pane').forEach(function (x) { x.classList.remove('active'); });
-        t.classList.add('active');
-        document.getElementById('pane-' + t.dataset.tab).classList.add('active');
-        clearStatus();
+    // ───────────── Navigation ─────────────
+    var devices = [];
+    var device = null;
+    var screen = null;
+    var reportByIp = false;
+    var SCREENS = ['devices', 'menu', 'inputs', 'scan', 'report'];
+
+    function parentOf(name) {
+      if (name === 'menu') return devices.length > 1 ? 'devices' : null;
+      if (name === 'inputs') return 'menu';
+      if (name === 'scan') return 'inputs';
+      if (name === 'report') {
+        if (devices.length === 0) return null;
+        return reportByIp && devices.length > 1 ? 'devices' : 'menu';
+      }
+      return null;
+    }
+    function titleOf(name) {
+      if (name === 'devices') return t('settings.devices_title');
+      if (name === 'menu') return devices.length > 1 && device ? device.name : t('settings.menu_title');
+      if (name === 'report' && reportByIp) return t('settings.report_ip_title');
+      return t('settings.' + name + '_title');
+    }
+    function subtitleOf(name) {
+      if (name === 'report' && reportByIp) return t('settings.report_ip_subtitle');
+      if (name === 'menu' && device) return t('settings.menu_subtitle', { name: device.name });
+      return t('settings.' + name + '_subtitle');
+    }
+
+    function go(name) {
+      screen = name;
+      SCREENS.forEach(function (s) { $('screen-' + s).hidden = s !== name; });
+      var parent = parentOf(name);
+      $('back').hidden = !parent;
+      if (parent) $('back').textContent = parent === 'menu' ? t('settings.menu_title') : titleOf(parent);
+      $('title').textContent = titleOf(name);
+      $('subtitle').textContent = subtitleOf(name);
+      notice($('page-notice'));
+      window.scrollTo(0, 0);
+      if (name === 'menu') refreshMenu();
+      if (name === 'inputs' && !saved) loadInputs();
+      if (name === 'report') $('ip-group').hidden = !reportByIp;
+    }
+
+    function leave(target) {
+      if (screen === 'inputs' && target !== 'scan' && dirty()) {
+        Homey.confirm(t('settings.leave_confirm'), 'warning', function (err, ok) {
+          if (!err && ok) { show(saved); go(target); }
+        });
+        return;
+      }
+      go(target);
+    }
+
+    $('back').addEventListener('click', function () {
+      if (scanRun || reportRun) return;
+      var parent = parentOf(screen);
+      if (parent) leave(parent);
+    });
+    document.querySelectorAll('[data-go]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var target = b.dataset.go;
+        if (target === 'report-ip') { reportByIp = true; target = 'report'; }
+        else if (target === 'report') reportByIp = false;
+        if (target === 'report' && !reportRun && $('output').dataset.byIp !== String(reportByIp)) {
+          $('output').value = '';
+          $('copy').disabled = true;
+          notice($('report-notice'));
+        }
+        leave(target);
       });
     });
 
-    Homey.api('GET', '/devices', null, function (err, devices) {
-      if (err) {
-        showStatus('err', 'Could not list devices: ' + (err.message || err));
-        generateBtn.disabled = true;
+    function chooseDevice(d) {
+      if (!device || device.id !== d.id) {
+        saved = null;
+        draft = null;
+        $('output').value = '';
+        $('copy').disabled = true;
+        notice($('report-notice'));
+        notice($('scan-notice'));
+        $('progress').hidden = true;
+      }
+      device = d;
+      go('menu');
+    }
+
+    Homey.api('GET', '/devices', null, function (err, list) {
+      devices = err ? [] : (list || []);
+      if (devices.length === 0) {
+        reportByIp = true;
+        go('report');
+      } else if (devices.length === 1) {
+        $('menu-other').hidden = false;
+        chooseDevice(devices[0]);
+      } else {
+        $('menu-other').hidden = true;
+        devices.forEach(function (d) {
+          var row = el('button', { type: 'button', className: 'hs-nav-row hy-nostyle' }, [
+            el('span', { className: 'hs-nav-main' }, [el('span', { className: 'hs-nav-label', text: d.name })]),
+          ]);
+          row.addEventListener('click', function () { chooseDevice(d); });
+          $('device-list').appendChild(el('li', {}, [row]));
+        });
+        go('devices');
+      }
+      if (err) notice($('page-notice'), 'error', t('settings.list_failed', { error: errorText(err) }));
+    });
+
+    // ───────────── Inputs ─────────────
+    var saved = null;
+    var draft = null;
+    var scanRun = null;
+
+    function clone(x) { return JSON.parse(JSON.stringify(x)); }
+    function dirty() {
+      return !!(saved && draft && JSON.stringify([draft.origin, draft.inputs]) !== JSON.stringify([saved.origin, saved.inputs]));
+    }
+    function kindText(input) {
+      if (input.kind === 'hdmi' && input.port) return t('settings.kind_hdmi_port', { port: input.port });
+      return input.kind === 'hdmi' ? 'HDMI' : t('settings.kind_' + (input.kind || 'other'));
+    }
+
+    function refreshMenu() {
+      var meta = $('menu-inputs-meta');
+      if (saved) {
+        meta.textContent = saved.android
+          ? t('settings.menu_inputs_count', { count: saved.inputs.length, origin: t('settings.origin_' + saved.origin) })
+          : t('settings.menu_inputs_none');
         return;
       }
-      if (!devices || devices.length === 0) {
-        deviceSelect.innerHTML = '<option disabled selected>No paired TVs found</option>';
-        generateBtn.disabled = true;
-        return;
-      }
-      devices.forEach(function (d) {
-        const opt = document.createElement('option');
-        opt.value = d.id;
-        opt.textContent = d.name;
-        opt.title = d.id;
-        deviceSelect.appendChild(opt);
+      meta.textContent = t('settings.menu_inputs_loading');
+      loadInputs(function () { if (screen === 'menu') refreshMenu(); });
+    }
+
+    function describe() {
+      var origin = draft.origin;
+      $('origin').className = 'hs-badge' + (origin === 'scan' ? ' is-success' : '');
+      $('origin').textContent = t('settings.origin_' + origin);
+      var hint = '';
+      if (dirty()) hint = t('settings.origin_unsaved_hint');
+      else if (origin === 'default') hint = t('settings.origin_default_hint', { model: saved.softwareVersion ? saved.softwareVersion.split('_')[0] : 'this TV' });
+      else if (saved.updatedAt) hint = t('settings.origin_saved_hint', { time: shortDate(saved.updatedAt) });
+      $('origin-hint').textContent = hint;
+      $('save-actions').hidden = !dirty();
+    }
+
+    function shortDate(iso) {
+      try {
+        return new Date(iso).toLocaleString(t('settings.locale'), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      } catch (e) { return new Date(iso).toLocaleString(); }
+    }
+
+    function touched() {
+      if (draft.origin === 'default') draft.origin = 'manual';
+      notice($('inputs-notice'));
+      describe();
+    }
+
+    var openIndex = -1;
+
+    function renderInputs() {
+      var list = $('input-list');
+      list.innerHTML = '';
+      if (draft.inputs.length === 0) list.appendChild(el('li', { className: 'hs-item-empty', text: t('settings.no_inputs') }));
+      draft.inputs.forEach(function (input, index) {
+        var open = index === openIndex;
+        var title = el('span', { className: 'hs-item-title', text: input.label || '–' });
+        var row = el('button', { type: 'button', className: 'hs-item-open hy-nostyle', 'aria-expanded': String(open) }, [
+          title, el('span', { className: 'hs-item-meta', text: kindText(input) }),
+        ]);
+        row.addEventListener('click', function () { openIndex = open ? -1 : index; renderInputs(); });
+        var test = el('button', { type: 'button', className: 'hs-link hy-nostyle', text: t('settings.test') });
+        test.disabled = !input.id;
+        test.addEventListener('click', function () { testInput(input, test); });
+        var item = el('li', { className: 'hs-item' }, [el('div', { className: 'hs-item-row' }, [row, test])]);
+
+        if (open) {
+          var name = el('input', { className: 'homey-form-input', id: 'input-name', type: 'text', value: input.label, maxlength: '40' });
+          name.addEventListener('input', function () { input.label = name.value; title.textContent = name.value || '–'; touched(); });
+          var idInput = el('input', { className: 'homey-form-input hs-mono', id: 'input-id', type: 'text', value: input.id, spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off' });
+          idInput.addEventListener('input', function () { input.id = idInput.value.trim(); test.disabled = !input.id; touched(); });
+          var remove = el('button', { type: 'button', className: 'hs-link is-danger hy-nostyle', text: t('settings.remove_input') });
+          remove.addEventListener('click', function () { draft.inputs.splice(index, 1); openIndex = -1; touched(); renderInputs(); });
+          var done = el('button', { type: 'button', className: 'hs-link hy-nostyle', text: t('settings.done') });
+          done.addEventListener('click', function () { openIndex = -1; renderInputs(); });
+          item.appendChild(el('div', { className: 'hs-item-edit' }, [
+            el('div', { className: 'homey-form-group' }, [el('label', { className: 'homey-form-label', for: 'input-name', text: t('settings.input_name') }), name]),
+            el('div', { className: 'homey-form-group' }, [el('label', { className: 'homey-form-label', for: 'input-id', text: t('settings.input_id') }), idInput]),
+            el('div', { className: 'hs-item-edit-actions' }, [remove, done]),
+          ]));
+        }
+        list.appendChild(item);
+      });
+      describe();
+    }
+
+    function show(data) {
+      saved = data;
+      openIndex = -1;
+      draft = { origin: data.origin, inputs: clone(data.inputs) };
+      $('not-android').hidden = !!data.android;
+      $('inputs-form').hidden = !data.android;
+      renderInputs();
+    }
+
+    function loadInputs(then) {
+      var forDevice = device;
+      Homey.api('GET', '/inputs?deviceId=' + encodeURIComponent(forDevice.id), null, function (err, data) {
+        if (device !== forDevice) return;
+        if (err) {
+          $('menu-inputs-meta').textContent = t('settings.load_failed', { error: errorText(err) });
+          return;
+        }
+        show(data);
+        if (then) then(data);
+      });
+    }
+
+    function save(body, message) {
+      $('save').classList.add('is-loading');
+      body.deviceId = device.id;
+      Homey.api('PUT', '/inputs', body, function (err, data) {
+        $('save').classList.remove('is-loading');
+        if (err) { notice($('inputs-notice'), 'error', errorText(err)); describe(); return; }
+        show(data);
+        notice($('inputs-notice'), 'success', message);
+      });
+    }
+
+    $('save').addEventListener('click', function () {
+      save({ origin: draft.origin, inputs: draft.inputs }, t('settings.saved'));
+    });
+    $('discard').addEventListener('click', function () { show(saved); notice($('inputs-notice')); });
+    $('reset').addEventListener('click', function () {
+      Homey.confirm(t('settings.reset_confirm'), 'warning', function (err, ok) {
+        if (!err && ok) save({ inputs: null }, t('settings.reset_done'));
+      });
+    });
+    $('add-input').addEventListener('click', function () {
+      draft.inputs.push({ id: '', kind: 'other', label: t('settings.kind_other') + ' ' + (draft.inputs.length + 1) });
+      openIndex = draft.inputs.length - 1;
+      touched();
+      renderInputs();
+      $('input-id').scrollIntoView({ block: 'center' });
+      $('input-id').focus();
+    });
+
+    function testInput(input, button) {
+      button.disabled = true;
+      Homey.api('POST', '/inputs/test', { deviceId: device.id, id: input.id, label: input.label }, function (err) {
+        button.disabled = !input.id;
+        if (err) notice($('inputs-notice'), 'error', input.label + ': ' + errorText(err));
+        else notice($('inputs-notice'), '', t('settings.test_sent', { name: input.label }));
+      });
+    }
+
+    // ───────────── Scan ─────────────
+    var ORDER = ['connecting', 'confirm-on-tv', 'running'];
+    function setStage(stage, failed) {
+      var at = ORDER.indexOf(stage === 'authenticating' ? 'connecting' : stage === 'retrying' ? 'confirm-on-tv' : stage);
+      $('progress').querySelectorAll('li').forEach(function (li, i) {
+        li.className = failed && i === at ? 'is-failed' : (i < at || stage === 'done') ? 'is-done' : i === at ? 'is-active' : '';
+      });
+    }
+    function finishScan() {
+      var run = scanRun;
+      scanRun = null;
+      if (run) clearTimeout(run.watchdog);
+      $('scan').classList.remove('is-loading');
+      $('scan').disabled = false;
+      $('back').disabled = false;
+      return run;
+    }
+
+    Homey.on('philips-tv:inputs:progress', function (data) {
+      if (!scanRun || data.runId !== scanRun.runId) return;
+      scanRun.stage = data.stage;
+      setStage(data.stage);
+      if (data.stage === 'confirm-on-tv') notice($('scan-notice'), 'warning', t('settings.scan_confirm_now'));
+      else notice($('scan-notice'));
+    });
+    Homey.on('philips-tv:inputs:complete', function (data) {
+      if (!scanRun || data.runId !== scanRun.runId) return;
+      finishScan();
+      setStage('done');
+      $('progress').hidden = true;
+      notice($('scan-notice'));
+      // Keep the names the user gave to inputs that are still there.
+      var names = {};
+      if (draft.origin !== 'default') draft.inputs.forEach(function (i) { names[i.id] = i.label; });
+      openIndex = -1;
+      draft = { origin: 'scan', inputs: data.inputs.map(function (i) { return Object.assign({}, i, { label: names[i.id] || i.label }); }) };
+      go('inputs');
+      renderInputs();
+      notice($('inputs-notice'), 'success', t('settings.scan_found', { count: data.inputs.length }));
+    });
+    Homey.on('philips-tv:inputs:error', function (data) {
+      if (!scanRun || data.runId !== scanRun.runId) return;
+      var run = finishScan();
+      setStage(run.stage || 'connecting', true);
+      var known = ['refused', 'unreachable', 'timeout', 'rejected', 'tls'].indexOf(data.code) >= 0;
+      notice($('scan-notice'), 'error', known ? t('settings.scan_err_' + data.code) : t('settings.scan_err_other', { error: data.message || '' }));
+    });
+
+    $('scan').addEventListener('click', function () {
+      if (scanRun || !device) return;
+      notice($('scan-notice'));
+      $('progress').hidden = false;
+      setStage('connecting');
+      $('scan').classList.add('is-loading');
+      $('scan').disabled = true;
+      $('back').disabled = true;
+      scanRun = { runId: null, stage: 'connecting' };
+      Homey.api('POST', '/inputs/scan', { deviceId: device.id }, function (err, result) {
+        if (err || !result || !result.runId) {
+          finishScan();
+          setStage('connecting', true);
+          notice($('scan-notice'), 'error', t('settings.scan_start_failed', { error: err ? errorText(err) : 'no run id' }));
+          return;
+        }
+        scanRun.runId = result.runId;
+        // The TV waits up to two minutes for a confirmation, plus one retry.
+        scanRun.watchdog = setTimeout(function () {
+          var run = finishScan();
+          setStage((run && run.stage) || 'connecting', true);
+          notice($('scan-notice'), 'error', t('settings.scan_timeout'));
+        }, 180000);
       });
     });
 
-    // The server kicks off the report in the background and streams progress
-    // back over realtime events. The POST only returns a runId - listeners
-    // filter on that to ignore stale events from a previous run.
-    // Worst case: ARP + port checks + /system probes + the pairing transport replay + up to 4 pair requests.
-    const WATCHDOG_MS = 240000;
-    let activeRun = null;
+    // ───────────── Diagnostic report ─────────────
+    var reportRun = null;
+    var REPORT_WATCHDOG_MS = 240000;
 
-    function finishRun(kind, msg, markdown) {
-      if (!activeRun) return;
-      const run = activeRun;
-      activeRun = null;
-      clearTimeout(run.watchdog);
-      run.button.disabled = false;
-      run.button.textContent = run.restoreLabel;
+    function finishReport(kind, message, markdown) {
+      var run = reportRun;
+      reportRun = null;
+      if (run) clearTimeout(run.watchdog);
+      $('generate').classList.remove('is-loading');
+      $('generate').disabled = false;
+      $('back').disabled = false;
       if (markdown != null) {
-        output.value = markdown;
-        copyBtn.disabled = false;
+        $('output').value = markdown;
+        $('output').dataset.byIp = String(run ? run.byIp : reportByIp);
+        $('copy').disabled = !markdown;
       }
-      showStatus(kind, msg);
+      notice($('report-notice'), kind, message);
     }
 
     Homey.on('philips-tv:report:progress', function (data) {
-      if (!activeRun || data.runId !== activeRun.runId) return;
-      showStatus('ok', data.message || 'Running…');
+      if (reportRun && data.runId === reportRun.runId) notice($('report-notice'), '', data.message || t('settings.report_running'));
     });
     Homey.on('philips-tv:report:complete', function (data) {
-      if (!activeRun || data.runId !== activeRun.runId) return;
-      finishRun('ok', 'Report ready. Copy it and paste into a new GitHub issue.', data.markdown || '');
+      if (reportRun && data.runId === reportRun.runId) finishReport('success', t('settings.report_ready'), data.markdown || '');
     });
     Homey.on('philips-tv:report:error', function (data) {
-      if (!activeRun || data.runId !== activeRun.runId) return;
-      finishRun('err', 'Report failed: ' + (data.message || 'unknown error'));
+      if (reportRun && data.runId === reportRun.runId) finishReport('error', t('settings.report_failed', { error: data.message || '' }));
     });
 
-    function startRun(button, runningLabel, restoreLabel, call) {
-      if (activeRun) {
-        showStatus('err', 'A report is already running - please wait for it to finish.');
-        return;
-      }
-      clearStatus();
-      button.disabled = true;
-      button.textContent = runningLabel;
-      output.value = '';
-      copyBtn.disabled = true;
-      showStatus('ok', 'Starting…');
-      call(function (err, result) {
-        if (err) {
-          button.disabled = false;
-          button.textContent = restoreLabel;
-          showStatus('err', 'Failed to start report: ' + (err.message || err));
-          return;
-        }
-        const runId = result && result.runId;
-        if (!runId) {
-          button.disabled = false;
-          button.textContent = restoreLabel;
-          showStatus('err', 'Failed to start report: server did not return a runId.');
-          return;
-        }
-        activeRun = {
-          runId: runId,
-          button: button,
-          restoreLabel: restoreLabel,
-          watchdog: setTimeout(function () {
-            finishRun('err', 'Report timed out (no response within ' + (WATCHDOG_MS / 1000) + 's). The TV may be unreachable.');
-          }, WATCHDOG_MS),
-        };
-      });
-    }
-
-    generateBtn.addEventListener('click', function () {
-      const deviceId = deviceSelect.value;
-      if (!deviceId) {
-        showStatus('err', 'Pick a device first.');
-        return;
-      }
-      startRun(generateBtn, 'Running probes…', 'Generate report', function (cb) {
-        Homey.api('POST', '/report', { deviceId: deviceId }, cb);
-      });
-    });
-
-    generateIpBtn.addEventListener('click', function () {
-      const ip = (ipInput.value || '').trim();
-      if (!ip) {
-        showStatus('err', 'Enter an IP address first.');
-        return;
-      }
-      startRun(generateIpBtn, 'Probing…', 'Probe IP', function (cb) {
-        Homey.api('POST', '/probe-ip', { ip: ip }, cb);
-      });
-    });
-
-    copyBtn.addEventListener('click', function () {
-      clearStatus();
-      if (!output.value) return;
-      const finish = function (ok) {
-        if (ok) showStatus('ok', 'Copied to clipboard.');
-        else showStatus('err', 'Could not copy automatically - select the text manually and copy.');
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(output.value).then(function () { finish(true); }, function () { finish(false); });
+    $('generate').addEventListener('click', function () {
+      if (reportRun) { notice($('report-notice'), 'warning', t('settings.report_busy')); return; }
+      var call;
+      if (reportByIp) {
+        var ip = ($('ip').value || '').trim();
+        if (!ip) { notice($('report-notice'), 'error', t('settings.ip_missing')); $('ip').focus(); return; }
+        call = function (cb) { Homey.api('POST', '/probe-ip', { ip: ip }, cb); };
       } else {
-        output.select();
-        try { finish(document.execCommand('copy')); } catch (e) { finish(false); }
+        var forDevice = device;
+        call = function (cb) { Homey.api('POST', '/report', { deviceId: forDevice.id }, cb); };
+      }
+      $('generate').classList.add('is-loading');
+      $('generate').disabled = true;
+      $('back').disabled = true;
+      $('output').value = '';
+      $('copy').disabled = true;
+      notice($('report-notice'), '', t('settings.report_running'));
+      reportRun = { runId: null, byIp: reportByIp };
+      call(function (err, result) {
+        if (err || !result || !result.runId) {
+          finishReport('error', t('settings.report_start_failed', { error: err ? errorText(err) : 'no run id' }));
+          return;
+        }
+        reportRun.runId = result.runId;
+        reportRun.watchdog = setTimeout(function () {
+          finishReport('error', t('settings.report_timeout', { seconds: REPORT_WATCHDOG_MS / 1000 }));
+        }, REPORT_WATCHDOG_MS);
+      });
+    });
+
+    $('copy').addEventListener('click', function () {
+      var text = $('output').value;
+      if (!text) return;
+      var done = function (ok) { notice($('report-notice'), ok ? 'success' : 'error', t(ok ? 'settings.copied' : 'settings.copy_failed')); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+      } else {
+        $('output').select();
+        try { done(document.execCommand('copy')); } catch (e) { done(false); }
       }
     });
 

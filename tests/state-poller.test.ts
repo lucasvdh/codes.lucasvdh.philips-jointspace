@@ -168,8 +168,8 @@ test("capabilities that are gone are not polled", async () => {
   assert.deepEqual(polled, ["audio", "power"]);
 });
 
-test("the poll reads /context only for a device with the external input capability", async () => {
-  for (const present of [new Set(["external_input"]), new Set<string>()]) {
+test("the poll reads /context only for a device with the watch mode capability", async () => {
+  for (const present of [new Set(["watch_mode"]), new Set<string>()]) {
     const { host } = fakeTimers();
     const contexts: unknown[] = [];
     let pollDone = false;

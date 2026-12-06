@@ -33,6 +33,8 @@ interface PhilipsTvDeviceLike {
   openApplication(app: ApplicationDescriptor): Promise<unknown>;
   sendGoogleAssistantSearch(query: string): Promise<unknown>;
   selectSource(label: string): Promise<unknown>;
+  selectInput(input: { id: string; label: string }): Promise<unknown>;
+  getInputOptions(): Promise<Array<{ id: string; label: string }>>;
   setAmbiHue(state: boolean): Promise<unknown>;
   setAmbilight(state: boolean): Promise<unknown>;
   setAmbilightMode(mode: string): Promise<unknown>;
@@ -52,6 +54,8 @@ interface AutocompleteResult {
   id: string;
   name: string;
 }
+
+type InputOption = AutocompleteResult;
 
 interface KeyAutocompleteResult extends AutocompleteResult {
   key: string;
@@ -103,6 +107,18 @@ class PhilipsTV extends Homey.App {
       .registerRunListener(async ({ device, source }: { device: PhilipsTvDeviceLike; source: string }) =>
         device.selectSource(source)
       );
+
+    this.homey.flow
+      .getActionCard("select_input")
+      .registerRunListener(async ({ device, input }: { device: PhilipsTvDeviceLike; input: InputOption }) =>
+        device.selectInput({ id: input.id, label: input.name })
+      )
+      .registerArgumentAutocompleteListener("input", async (query: string, { device }: { device: PhilipsTvDeviceLike }) => {
+        const q = query.toLowerCase();
+        return (await device.getInputOptions())
+          .filter((o) => o.label.toLowerCase().includes(q))
+          .map((o) => ({ id: o.id, name: o.label }));
+      });
 
     this.homey.flow
       .getActionCard("send_key")
@@ -184,10 +200,14 @@ class PhilipsTV extends Homey.App {
       );
 
     this.homey.flow
-      .getConditionCard("external_input_active")
-      .registerRunListener(async ({ device }: { device: PhilipsTvDeviceLike }) =>
-        device.getCapabilityValue("external_input") === true
+      .getConditionCard("watch_mode_is")
+      .registerRunListener(async ({ device, mode }: { device: PhilipsTvDeviceLike; mode: string }) =>
+        device.getCapabilityValue("watch_mode") === mode
       );
+
+    this.homey.flow
+      .getDeviceTriggerCard("watch_mode_changed")
+      .registerRunListener(async ({ mode }: { mode: string }, state: { mode: string }) => mode === state.mode);
 
     this.homey.flow
       .getConditionCard("current_application_is")

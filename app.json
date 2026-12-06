@@ -84,6 +84,26 @@
       "method": "post",
       "path": "/probe-ip",
       "public": false
+    },
+    "getInputs": {
+      "method": "get",
+      "path": "/inputs",
+      "public": false
+    },
+    "saveInputs": {
+      "method": "put",
+      "path": "/inputs",
+      "public": false
+    },
+    "testInput": {
+      "method": "post",
+      "path": "/inputs/test",
+      "public": false
+    },
+    "scanInputs": {
+      "method": "post",
+      "path": "/inputs/scan",
+      "public": false
     }
   },
   "flow": {
@@ -254,6 +274,7 @@
       },
       {
         "id": "current_source_changed",
+        "highlight": true,
         "title": {
           "en": "Source changed",
           "nl": "Bron gewijzigd",
@@ -289,48 +310,7 @@
           {
             "name": "device",
             "type": "device",
-            "filter": "driver_id=philips-jointspace"
-          }
-        ]
-      },
-      {
-        "id": "external_input_changed",
-        "title": {
-          "en": "External input started or stopped",
-          "nl": "Externe ingang gestart of gestopt",
-          "de": "Externer Eingang gestartet oder beendet",
-          "fr": "Entrée externe démarrée ou arrêtée",
-          "it": "Ingresso esterno avviato o interrotto",
-          "sv": "Extern ingång startade eller slutade",
-          "no": "Ekstern inngang startet eller stoppet",
-          "es": "Entrada externa iniciada o detenida",
-          "da": "Ekstern indgang startet eller stoppet",
-          "pl": "Wejście zewnętrzne uruchomione lub zatrzymane"
-        },
-        "tokens": [
-          {
-            "name": "active",
-            "type": "boolean",
-            "title": {
-              "en": "External input",
-              "nl": "Externe ingang",
-              "de": "Externer Eingang",
-              "fr": "Entrée externe",
-              "it": "Ingresso esterno",
-              "sv": "Extern ingång",
-              "no": "Ekstern inngang",
-              "es": "Entrada externa",
-              "da": "Ekstern indgang",
-              "pl": "Wejście zewnętrzne"
-            },
-            "example": true
-          }
-        ],
-        "args": [
-          {
-            "name": "device",
-            "type": "device",
-            "filter": "driver_id=philips-jointspace&capabilities=external_input"
+            "filter": "driver_id=philips-jointspace&capabilities=current_source"
           }
         ]
       },
@@ -466,6 +446,116 @@
             }
           }
         ]
+      },
+      {
+        "id": "watch_mode_changed",
+        "highlight": true,
+        "title": {
+          "en": "Started watching ...",
+          "nl": "Begon te kijken naar ...",
+          "de": "Wiedergabe gewechselt zu ...",
+          "fr": "Lecture passée à ...",
+          "it": "Iniziata la visione di ...",
+          "sv": "Började titta på ...",
+          "no": "Begynte å se på ...",
+          "es": "Empezó a ver ...",
+          "da": "Begyndte at se ...",
+          "pl": "Rozpoczęto oglądanie ..."
+        },
+        "titleFormatted": {
+          "en": "Started watching [[mode]]",
+          "nl": "Begon te kijken naar [[mode]]",
+          "de": "Wiedergabe gewechselt zu [[mode]]",
+          "fr": "Lecture passée à [[mode]]",
+          "it": "Iniziata la visione di [[mode]]",
+          "sv": "Började titta på [[mode]]",
+          "no": "Begynte å se på [[mode]]",
+          "es": "Empezó a ver [[mode]]",
+          "da": "Begyndte at se [[mode]]",
+          "pl": "Rozpoczęto oglądanie [[mode]]"
+        },
+        "hint": {
+          "en": "Android TVs only. Fires when the TV switches between the tuner, an external input and an app.",
+          "nl": "Alleen Android-tv's. Gaat af als de tv wisselt tussen de tuner, een externe ingang en een app.",
+          "de": "Nur Android-Fernseher. Löst aus, wenn der Fernseher zwischen Tuner, externem Eingang und App wechselt.",
+          "fr": "Téléviseurs Android uniquement. Se déclenche quand le téléviseur passe du tuner à une entrée externe ou à une application.",
+          "it": "Solo televisori Android. Si attiva quando il televisore passa tra sintonizzatore, ingresso esterno e app.",
+          "sv": "Endast Android-TV. Utlöses när TV:n växlar mellan tunern, en extern ingång och en app.",
+          "no": "Kun Android-TV-er. Utløses når TV-en bytter mellom tuneren, en ekstern inngang og en app.",
+          "es": "Solo televisores Android. Se activa cuando el televisor cambia entre el sintonizador, una entrada externa y una aplicación.",
+          "da": "Kun Android-tv'er. Udløses når tv'et skifter mellem tuneren, en ekstern indgang og en app.",
+          "pl": "Tylko telewizory z Androidem. Uruchamia się, gdy telewizor przełącza się między tunerem, wejściem zewnętrznym a aplikacją."
+        },
+        "args": [
+          {
+            "name": "device",
+            "type": "device",
+            "filter": "driver_id=philips-jointspace&capabilities=watch_mode"
+          },
+          {
+            "name": "mode",
+            "type": "dropdown",
+            "title": {
+              "en": "Watching",
+              "nl": "Kijkt naar",
+              "de": "Wiedergabe",
+              "fr": "Lecture",
+              "it": "In visione",
+              "sv": "Tittar på",
+              "no": "Ser på",
+              "es": "Viendo",
+              "da": "Ser",
+              "pl": "Oglądane"
+            },
+            "values": [
+              {
+                "id": "tv",
+                "title": {
+                  "en": "TV",
+                  "nl": "Tv",
+                  "de": "TV",
+                  "fr": "TV",
+                  "it": "TV",
+                  "sv": "TV",
+                  "no": "TV",
+                  "es": "TV",
+                  "da": "TV",
+                  "pl": "Telewizja"
+                }
+              },
+              {
+                "id": "external",
+                "title": {
+                  "en": "External input",
+                  "nl": "Externe ingang",
+                  "de": "Externer Eingang",
+                  "fr": "Entrée externe",
+                  "it": "Ingresso esterno",
+                  "sv": "Extern ingång",
+                  "no": "Ekstern inngang",
+                  "es": "Entrada externa",
+                  "da": "Ekstern indgang",
+                  "pl": "Wejście zewnętrzne"
+                }
+              },
+              {
+                "id": "app",
+                "title": {
+                  "en": "App",
+                  "nl": "App",
+                  "de": "App",
+                  "fr": "Application",
+                  "it": "App",
+                  "sv": "App",
+                  "no": "App",
+                  "es": "Aplicación",
+                  "da": "App",
+                  "pl": "Aplikacja"
+                }
+              }
+            ]
+          }
+        ]
       }
     ],
     "conditions": [
@@ -549,7 +639,7 @@
           {
             "name": "device",
             "type": "device",
-            "filter": "driver_id=philips-jointspace"
+            "filter": "driver_id=philips-jointspace&capabilities=current_source"
           },
           {
             "name": "source",
@@ -596,28 +686,6 @@
         ]
       },
       {
-        "id": "external_input_active",
-        "title": {
-          "en": "External input !{{is|isn't}} active",
-          "nl": "Externe ingang !{{is|is niet}} actief",
-          "de": "Externer Eingang !{{ist|ist nicht}} aktiv",
-          "fr": "L'entrée externe !{{est|n'est pas}} active",
-          "it": "L'ingresso esterno !{{è|non è}} attivo",
-          "sv": "Extern ingång !{{är|är inte}} aktiv",
-          "no": "Ekstern inngang !{{er|er ikke}} aktiv",
-          "es": "La entrada externa !{{está|no está}} activa",
-          "da": "Ekstern indgang !{{er|er ikke}} aktiv",
-          "pl": "Wejście zewnętrzne !{{jest|nie jest}} aktywne"
-        },
-        "args": [
-          {
-            "name": "device",
-            "type": "device",
-            "filter": "driver_id=philips-jointspace&capabilities=external_input"
-          }
-        ]
-      },
-      {
         "id": "screen_is_on",
         "title": {
           "en": "Screen !{{is|isn't}} on",
@@ -636,6 +704,103 @@
             "name": "device",
             "type": "device",
             "filter": "driver_id=philips-jointspace"
+          }
+        ]
+      },
+      {
+        "id": "watch_mode_is",
+        "title": {
+          "en": "Is !{{|not}} watching ...",
+          "nl": "Kijkt !{{|niet}} naar ...",
+          "de": "Gibt !{{|nicht}} wieder ...",
+          "fr": "!{{Affiche|N'affiche pas}} ...",
+          "it": "!{{Mostra|Non mostra}} ...",
+          "sv": "Tittar !{{|inte}} på ...",
+          "no": "Ser !{{|ikke}} på ...",
+          "es": "!{{Está|No está}} viendo ...",
+          "da": "Ser !{{|ikke}} ...",
+          "pl": "!{{Ogląda|Nie ogląda}} ..."
+        },
+        "titleFormatted": {
+          "en": "Is !{{|not}} watching [[mode]]",
+          "nl": "Kijkt !{{|niet}} naar [[mode]]",
+          "de": "Gibt !{{|nicht}} [[mode]] wieder",
+          "fr": "!{{Affiche|N'affiche pas}} [[mode]]",
+          "it": "!{{Mostra|Non mostra}} [[mode]]",
+          "sv": "Tittar !{{|inte}} på [[mode]]",
+          "no": "Ser !{{|ikke}} på [[mode]]",
+          "es": "!{{Está|No está}} viendo [[mode]]",
+          "da": "Ser !{{|ikke}} [[mode]]",
+          "pl": "!{{Ogląda|Nie ogląda}} [[mode]]"
+        },
+        "args": [
+          {
+            "name": "device",
+            "type": "device",
+            "filter": "driver_id=philips-jointspace&capabilities=watch_mode"
+          },
+          {
+            "name": "mode",
+            "type": "dropdown",
+            "title": {
+              "en": "Watching",
+              "nl": "Kijkt naar",
+              "de": "Wiedergabe",
+              "fr": "Lecture",
+              "it": "In visione",
+              "sv": "Tittar på",
+              "no": "Ser på",
+              "es": "Viendo",
+              "da": "Ser",
+              "pl": "Oglądane"
+            },
+            "values": [
+              {
+                "id": "tv",
+                "title": {
+                  "en": "TV",
+                  "nl": "Tv",
+                  "de": "TV",
+                  "fr": "TV",
+                  "it": "TV",
+                  "sv": "TV",
+                  "no": "TV",
+                  "es": "TV",
+                  "da": "TV",
+                  "pl": "Telewizja"
+                }
+              },
+              {
+                "id": "external",
+                "title": {
+                  "en": "External input",
+                  "nl": "Externe ingang",
+                  "de": "Externer Eingang",
+                  "fr": "Entrée externe",
+                  "it": "Ingresso esterno",
+                  "sv": "Extern ingång",
+                  "no": "Ekstern inngang",
+                  "es": "Entrada externa",
+                  "da": "Ekstern indgang",
+                  "pl": "Wejście zewnętrzne"
+                }
+              },
+              {
+                "id": "app",
+                "title": {
+                  "en": "App",
+                  "nl": "App",
+                  "de": "App",
+                  "fr": "Application",
+                  "it": "App",
+                  "sv": "App",
+                  "no": "App",
+                  "es": "Aplicación",
+                  "da": "App",
+                  "pl": "Aplikacja"
+                }
+              }
+            ]
           }
         ]
       }
@@ -799,6 +964,81 @@
         ]
       },
       {
+        "id": "select_input",
+        "highlight": true,
+        "title": {
+          "en": "Switch to input",
+          "nl": "Schakel naar ingang",
+          "de": "Zu Eingang wechseln",
+          "fr": "Passer à l'entrée",
+          "it": "Passa all'ingresso",
+          "sv": "Byt till ingång",
+          "no": "Bytt til inngang",
+          "es": "Cambiar a entrada",
+          "da": "Skift til indgang",
+          "pl": "Przełącz na wejście"
+        },
+        "titleFormatted": {
+          "en": "Switch to [[input]]",
+          "nl": "Schakel naar [[input]]",
+          "de": "Zu [[input]] wechseln",
+          "fr": "Passer à [[input]]",
+          "it": "Passa a [[input]]",
+          "sv": "Byt till [[input]]",
+          "no": "Bytt til [[input]]",
+          "es": "Cambiar a [[input]]",
+          "da": "Skift til [[input]]",
+          "pl": "Przełącz na [[input]]"
+        },
+        "hint": {
+          "en": "Lists the TV's own inputs once they are scanned on the app's settings page; until then HDMI 1-4. See the app's documentation, 'Switching inputs'.",
+          "nl": "Toont de eigen ingangen van de tv zodra ze zijn opgehaald op de instellingenpagina van de app; tot dan HDMI 1-4. Zie de documentatie van de app, 'Switching inputs'.",
+          "de": "Zeigt die Eingänge des Fernsehers, sobald sie auf der Einstellungsseite der App ausgelesen sind; bis dahin HDMI 1-4. Siehe die Dokumentation der App, 'Switching inputs'.",
+          "fr": "Affiche les entrées du téléviseur une fois lues sur la page de réglages de l'app ; en attendant HDMI 1-4. Voir la documentation de l'app, « Switching inputs ».",
+          "it": "Mostra gli ingressi del televisore dopo averli letti nella pagina delle impostazioni dell'app; fino ad allora HDMI 1-4. Vedi la documentazione dell'app, 'Switching inputs'.",
+          "sv": "Visar TV:ns egna ingångar när de har lästs in på appens inställningssida; tills dess HDMI 1-4. Se appens dokumentation, 'Switching inputs'.",
+          "no": "Viser TV-ens egne innganger når de er lest inn på appens innstillingsside; til da HDMI 1-4. Se appens dokumentasjon, 'Switching inputs'.",
+          "es": "Muestra las entradas del televisor una vez leídas en la página de ajustes de la app; hasta entonces HDMI 1-4. Consulta la documentación de la app, 'Switching inputs'.",
+          "da": "Viser tv'ets egne indgange, når de er læst ind på appens indstillingsside; indtil da HDMI 1-4. Se appens dokumentation, 'Switching inputs'.",
+          "pl": "Pokazuje wejścia telewizora po ich odczytaniu na stronie ustawień aplikacji; do tego czasu HDMI 1-4. Zobacz dokumentację aplikacji, 'Switching inputs'."
+        },
+        "args": [
+          {
+            "name": "device",
+            "type": "device",
+            "filter": "driver_id=philips-jointspace"
+          },
+          {
+            "name": "input",
+            "type": "autocomplete",
+            "title": {
+              "en": "Input",
+              "nl": "Ingang",
+              "de": "Eingang",
+              "fr": "Entrée",
+              "it": "Ingresso",
+              "sv": "Ingång",
+              "no": "Inngang",
+              "es": "Entrada",
+              "da": "Indgang",
+              "pl": "Wejście"
+            },
+            "placeholder": {
+              "en": "HDMI 1",
+              "nl": "HDMI 1",
+              "de": "HDMI 1",
+              "fr": "HDMI 1",
+              "it": "HDMI 1",
+              "sv": "HDMI 1",
+              "no": "HDMI 1",
+              "es": "HDMI 1",
+              "da": "HDMI 1",
+              "pl": "HDMI 1"
+            }
+          }
+        ]
+      },
+      {
         "id": "select_source",
         "title": {
           "en": "Select a source",
@@ -872,10 +1112,10 @@
               }
             ]
           }
-        ]
+        ],
+        "deprecated": true
       },
       {
-        "highlight": true,
         "id": "send_key",
         "title": {
           "en": "Send a key",
@@ -2053,139 +2293,6 @@
               "value": 0
             }
           ]
-        },
-        {
-          "type": "group",
-          "label": {
-            "en": "HDMI inputs (advanced)",
-            "nl": "HDMI-ingangen (geavanceerd)",
-            "de": "HDMI-Eingänge (erweitert)",
-            "fr": "Entrées HDMI (avancé)",
-            "it": "Ingressi HDMI (avanzato)",
-            "sv": "HDMI-ingångar (avancerat)",
-            "no": "HDMI-innganger (avansert)",
-            "es": "Entradas HDMI (avanzado)",
-            "da": "HDMI-indgange (avanceret)",
-            "pl": "Wejścia HDMI (zaawansowane)"
-          },
-          "children": [
-            {
-              "id": "hdmi1InputId",
-              "type": "text",
-              "label": {
-                "en": "HDMI 1 input id",
-                "nl": "Input-id HDMI 1",
-                "de": "Eingangs-ID HDMI 1",
-                "fr": "ID d'entrée HDMI 1",
-                "it": "ID ingresso HDMI 1",
-                "sv": "Ingångs-id HDMI 1",
-                "no": "Inngangs-id HDMI 1",
-                "es": "ID de entrada HDMI 1",
-                "da": "Indgangs-id HDMI 1",
-                "pl": "ID wejścia HDMI 1"
-              },
-              "value": "",
-              "hint": {
-                "en": "Only for Android TVs, and only if selecting this HDMI input picks the wrong one. Leave empty to use the id the app derives from the TV's model, which the diagnostic report shows. The TV's input ids are listed by 'adb shell dumpsys tv_input'.",
-                "nl": "Alleen voor Android-tv's, en alleen als het kiezen van deze HDMI-ingang de verkeerde kiest. Laat leeg om de id te gebruiken die de app afleidt uit het model van de tv; die staat in het diagnoserapport. De input-id's van de tv toon je met 'adb shell dumpsys tv_input'.",
-                "de": "Nur für Android-Fernseher und nur, wenn bei der Auswahl dieses HDMI-Eingangs der falsche gewählt wird. Leer lassen, um die ID zu verwenden, die die App aus dem Modell des Fernsehers ableitet; sie steht im Diagnosebericht. Die Eingangs-IDs des Fernsehers zeigt 'adb shell dumpsys tv_input'.",
-                "fr": "Uniquement pour les téléviseurs Android, et seulement si la sélection de cette entrée HDMI choisit la mauvaise. Laissez vide pour utiliser l'identifiant que l'application déduit du modèle du téléviseur ; il figure dans le rapport de diagnostic. Les identifiants d'entrée du téléviseur sont listés par 'adb shell dumpsys tv_input'.",
-                "it": "Solo per i televisori Android, e solo se selezionando questo ingresso HDMI viene scelto quello sbagliato. Lascia vuoto per usare l'id che l'app ricava dal modello del televisore; è riportato nel rapporto diagnostico. Gli id degli ingressi del televisore sono elencati da 'adb shell dumpsys tv_input'.",
-                "sv": "Endast för Android-TV, och endast om fel ingång väljs när du väljer denna HDMI-ingång. Lämna tomt för att använda det id som appen härleder från TV:ns modell; det visas i diagnosrapporten. TV:ns ingångs-id listas av 'adb shell dumpsys tv_input'.",
-                "no": "Kun for Android-TV-er, og bare hvis valg av denne HDMI-inngangen velger feil inngang. La stå tomt for å bruke id-en appen utleder fra TV-modellen; den står i diagnoserapporten. TV-ens inngangs-id-er vises med 'adb shell dumpsys tv_input'.",
-                "es": "Solo para televisores Android, y solo si al seleccionar esta entrada HDMI se elige la equivocada. Déjalo vacío para usar el id que la app deduce del modelo del televisor; aparece en el informe de diagnóstico. Los id de entrada del televisor se listan con 'adb shell dumpsys tv_input'.",
-                "da": "Kun til Android-tv, og kun hvis valg af denne HDMI-indgang vælger den forkerte. Lad feltet være tomt for at bruge det id, appen udleder af tv'ets model; det står i diagnoserapporten. Tv'ets indgangs-id'er vises med 'adb shell dumpsys tv_input'.",
-                "pl": "Tylko dla telewizorów z Androidem i tylko wtedy, gdy wybranie tego wejścia HDMI wybiera niewłaściwe. Pozostaw puste, aby użyć identyfikatora, który aplikacja ustala na podstawie modelu telewizora; jest on podany w raporcie diagnostycznym. Identyfikatory wejść telewizora wyświetla 'adb shell dumpsys tv_input'."
-              }
-            },
-            {
-              "id": "hdmi2InputId",
-              "type": "text",
-              "label": {
-                "en": "HDMI 2 input id",
-                "nl": "Input-id HDMI 2",
-                "de": "Eingangs-ID HDMI 2",
-                "fr": "ID d'entrée HDMI 2",
-                "it": "ID ingresso HDMI 2",
-                "sv": "Ingångs-id HDMI 2",
-                "no": "Inngangs-id HDMI 2",
-                "es": "ID de entrada HDMI 2",
-                "da": "Indgangs-id HDMI 2",
-                "pl": "ID wejścia HDMI 2"
-              },
-              "value": "",
-              "hint": {
-                "en": "Only for Android TVs, and only if selecting this HDMI input picks the wrong one. Leave empty to use the id the app derives from the TV's model, which the diagnostic report shows. The TV's input ids are listed by 'adb shell dumpsys tv_input'.",
-                "nl": "Alleen voor Android-tv's, en alleen als het kiezen van deze HDMI-ingang de verkeerde kiest. Laat leeg om de id te gebruiken die de app afleidt uit het model van de tv; die staat in het diagnoserapport. De input-id's van de tv toon je met 'adb shell dumpsys tv_input'.",
-                "de": "Nur für Android-Fernseher und nur, wenn bei der Auswahl dieses HDMI-Eingangs der falsche gewählt wird. Leer lassen, um die ID zu verwenden, die die App aus dem Modell des Fernsehers ableitet; sie steht im Diagnosebericht. Die Eingangs-IDs des Fernsehers zeigt 'adb shell dumpsys tv_input'.",
-                "fr": "Uniquement pour les téléviseurs Android, et seulement si la sélection de cette entrée HDMI choisit la mauvaise. Laissez vide pour utiliser l'identifiant que l'application déduit du modèle du téléviseur ; il figure dans le rapport de diagnostic. Les identifiants d'entrée du téléviseur sont listés par 'adb shell dumpsys tv_input'.",
-                "it": "Solo per i televisori Android, e solo se selezionando questo ingresso HDMI viene scelto quello sbagliato. Lascia vuoto per usare l'id che l'app ricava dal modello del televisore; è riportato nel rapporto diagnostico. Gli id degli ingressi del televisore sono elencati da 'adb shell dumpsys tv_input'.",
-                "sv": "Endast för Android-TV, och endast om fel ingång väljs när du väljer denna HDMI-ingång. Lämna tomt för att använda det id som appen härleder från TV:ns modell; det visas i diagnosrapporten. TV:ns ingångs-id listas av 'adb shell dumpsys tv_input'.",
-                "no": "Kun for Android-TV-er, og bare hvis valg av denne HDMI-inngangen velger feil inngang. La stå tomt for å bruke id-en appen utleder fra TV-modellen; den står i diagnoserapporten. TV-ens inngangs-id-er vises med 'adb shell dumpsys tv_input'.",
-                "es": "Solo para televisores Android, y solo si al seleccionar esta entrada HDMI se elige la equivocada. Déjalo vacío para usar el id que la app deduce del modelo del televisor; aparece en el informe de diagnóstico. Los id de entrada del televisor se listan con 'adb shell dumpsys tv_input'.",
-                "da": "Kun til Android-tv, og kun hvis valg af denne HDMI-indgang vælger den forkerte. Lad feltet være tomt for at bruge det id, appen udleder af tv'ets model; det står i diagnoserapporten. Tv'ets indgangs-id'er vises med 'adb shell dumpsys tv_input'.",
-                "pl": "Tylko dla telewizorów z Androidem i tylko wtedy, gdy wybranie tego wejścia HDMI wybiera niewłaściwe. Pozostaw puste, aby użyć identyfikatora, który aplikacja ustala na podstawie modelu telewizora; jest on podany w raporcie diagnostycznym. Identyfikatory wejść telewizora wyświetla 'adb shell dumpsys tv_input'."
-              }
-            },
-            {
-              "id": "hdmi3InputId",
-              "type": "text",
-              "label": {
-                "en": "HDMI 3 input id",
-                "nl": "Input-id HDMI 3",
-                "de": "Eingangs-ID HDMI 3",
-                "fr": "ID d'entrée HDMI 3",
-                "it": "ID ingresso HDMI 3",
-                "sv": "Ingångs-id HDMI 3",
-                "no": "Inngangs-id HDMI 3",
-                "es": "ID de entrada HDMI 3",
-                "da": "Indgangs-id HDMI 3",
-                "pl": "ID wejścia HDMI 3"
-              },
-              "value": "",
-              "hint": {
-                "en": "Only for Android TVs, and only if selecting this HDMI input picks the wrong one. Leave empty to use the id the app derives from the TV's model, which the diagnostic report shows. The TV's input ids are listed by 'adb shell dumpsys tv_input'.",
-                "nl": "Alleen voor Android-tv's, en alleen als het kiezen van deze HDMI-ingang de verkeerde kiest. Laat leeg om de id te gebruiken die de app afleidt uit het model van de tv; die staat in het diagnoserapport. De input-id's van de tv toon je met 'adb shell dumpsys tv_input'.",
-                "de": "Nur für Android-Fernseher und nur, wenn bei der Auswahl dieses HDMI-Eingangs der falsche gewählt wird. Leer lassen, um die ID zu verwenden, die die App aus dem Modell des Fernsehers ableitet; sie steht im Diagnosebericht. Die Eingangs-IDs des Fernsehers zeigt 'adb shell dumpsys tv_input'.",
-                "fr": "Uniquement pour les téléviseurs Android, et seulement si la sélection de cette entrée HDMI choisit la mauvaise. Laissez vide pour utiliser l'identifiant que l'application déduit du modèle du téléviseur ; il figure dans le rapport de diagnostic. Les identifiants d'entrée du téléviseur sont listés par 'adb shell dumpsys tv_input'.",
-                "it": "Solo per i televisori Android, e solo se selezionando questo ingresso HDMI viene scelto quello sbagliato. Lascia vuoto per usare l'id che l'app ricava dal modello del televisore; è riportato nel rapporto diagnostico. Gli id degli ingressi del televisore sono elencati da 'adb shell dumpsys tv_input'.",
-                "sv": "Endast för Android-TV, och endast om fel ingång väljs när du väljer denna HDMI-ingång. Lämna tomt för att använda det id som appen härleder från TV:ns modell; det visas i diagnosrapporten. TV:ns ingångs-id listas av 'adb shell dumpsys tv_input'.",
-                "no": "Kun for Android-TV-er, og bare hvis valg av denne HDMI-inngangen velger feil inngang. La stå tomt for å bruke id-en appen utleder fra TV-modellen; den står i diagnoserapporten. TV-ens inngangs-id-er vises med 'adb shell dumpsys tv_input'.",
-                "es": "Solo para televisores Android, y solo si al seleccionar esta entrada HDMI se elige la equivocada. Déjalo vacío para usar el id que la app deduce del modelo del televisor; aparece en el informe de diagnóstico. Los id de entrada del televisor se listan con 'adb shell dumpsys tv_input'.",
-                "da": "Kun til Android-tv, og kun hvis valg af denne HDMI-indgang vælger den forkerte. Lad feltet være tomt for at bruge det id, appen udleder af tv'ets model; det står i diagnoserapporten. Tv'ets indgangs-id'er vises med 'adb shell dumpsys tv_input'.",
-                "pl": "Tylko dla telewizorów z Androidem i tylko wtedy, gdy wybranie tego wejścia HDMI wybiera niewłaściwe. Pozostaw puste, aby użyć identyfikatora, który aplikacja ustala na podstawie modelu telewizora; jest on podany w raporcie diagnostycznym. Identyfikatory wejść telewizora wyświetla 'adb shell dumpsys tv_input'."
-              }
-            },
-            {
-              "id": "hdmi4InputId",
-              "type": "text",
-              "label": {
-                "en": "HDMI 4 input id",
-                "nl": "Input-id HDMI 4",
-                "de": "Eingangs-ID HDMI 4",
-                "fr": "ID d'entrée HDMI 4",
-                "it": "ID ingresso HDMI 4",
-                "sv": "Ingångs-id HDMI 4",
-                "no": "Inngangs-id HDMI 4",
-                "es": "ID de entrada HDMI 4",
-                "da": "Indgangs-id HDMI 4",
-                "pl": "ID wejścia HDMI 4"
-              },
-              "value": "",
-              "hint": {
-                "en": "Only for Android TVs, and only if selecting this HDMI input picks the wrong one. Leave empty to use the id the app derives from the TV's model, which the diagnostic report shows. The TV's input ids are listed by 'adb shell dumpsys tv_input'.",
-                "nl": "Alleen voor Android-tv's, en alleen als het kiezen van deze HDMI-ingang de verkeerde kiest. Laat leeg om de id te gebruiken die de app afleidt uit het model van de tv; die staat in het diagnoserapport. De input-id's van de tv toon je met 'adb shell dumpsys tv_input'.",
-                "de": "Nur für Android-Fernseher und nur, wenn bei der Auswahl dieses HDMI-Eingangs der falsche gewählt wird. Leer lassen, um die ID zu verwenden, die die App aus dem Modell des Fernsehers ableitet; sie steht im Diagnosebericht. Die Eingangs-IDs des Fernsehers zeigt 'adb shell dumpsys tv_input'.",
-                "fr": "Uniquement pour les téléviseurs Android, et seulement si la sélection de cette entrée HDMI choisit la mauvaise. Laissez vide pour utiliser l'identifiant que l'application déduit du modèle du téléviseur ; il figure dans le rapport de diagnostic. Les identifiants d'entrée du téléviseur sont listés par 'adb shell dumpsys tv_input'.",
-                "it": "Solo per i televisori Android, e solo se selezionando questo ingresso HDMI viene scelto quello sbagliato. Lascia vuoto per usare l'id che l'app ricava dal modello del televisore; è riportato nel rapporto diagnostico. Gli id degli ingressi del televisore sono elencati da 'adb shell dumpsys tv_input'.",
-                "sv": "Endast för Android-TV, och endast om fel ingång väljs när du väljer denna HDMI-ingång. Lämna tomt för att använda det id som appen härleder från TV:ns modell; det visas i diagnosrapporten. TV:ns ingångs-id listas av 'adb shell dumpsys tv_input'.",
-                "no": "Kun for Android-TV-er, og bare hvis valg av denne HDMI-inngangen velger feil inngang. La stå tomt for å bruke id-en appen utleder fra TV-modellen; den står i diagnoserapporten. TV-ens inngangs-id-er vises med 'adb shell dumpsys tv_input'.",
-                "es": "Solo para televisores Android, y solo si al seleccionar esta entrada HDMI se elige la equivocada. Déjalo vacío para usar el id que la app deduce del modelo del televisor; aparece en el informe de diagnóstico. Los id de entrada del televisor se listan con 'adb shell dumpsys tv_input'.",
-                "da": "Kun til Android-tv, og kun hvis valg af denne HDMI-indgang vælger den forkerte. Lad feltet være tomt for at bruge det id, appen udleder af tv'ets model; det står i diagnoserapporten. Tv'ets indgangs-id'er vises med 'adb shell dumpsys tv_input'.",
-                "pl": "Tylko dla telewizorów z Androidem i tylko wtedy, gdy wybranie tego wejścia HDMI wybiera niewłaściwe. Pozostaw puste, aby użyć identyfikatora, który aplikacja ustala na podstawie modelu telewizora; jest on podany w raporcie diagnostycznym. Identyfikatory wejść telewizora wyświetla 'adb shell dumpsys tv_input'."
-              }
-            }
-          ]
         }
       ]
     }
@@ -2663,38 +2770,6 @@
       "getable": true,
       "setable": false,
       "uiComponent": null
-    },
-    "external_input": {
-      "type": "boolean",
-      "title": {
-        "en": "External input",
-        "nl": "Externe ingang",
-        "de": "Externer Eingang",
-        "fr": "Entrée externe",
-        "it": "Ingresso esterno",
-        "sv": "Extern ingång",
-        "no": "Ekstern inngang",
-        "es": "Entrada externa",
-        "da": "Ekstern indgang",
-        "pl": "Wejście zewnętrzne"
-      },
-      "desc": {
-        "en": "Whether the TV is showing an external input (HDMI). The TV doesn't report which one.",
-        "nl": "Of de tv een externe ingang (HDMI) toont. De tv meldt niet welke.",
-        "de": "Ob der Fernseher einen externen Eingang (HDMI) zeigt. Welcher, meldet der Fernseher nicht.",
-        "fr": "Indique si le téléviseur affiche une entrée externe (HDMI). Le téléviseur ne précise pas laquelle.",
-        "it": "Indica se il televisore mostra un ingresso esterno (HDMI). Il televisore non indica quale.",
-        "sv": "Om TV:n visar en extern ingång (HDMI). TV:n anger inte vilken.",
-        "no": "Om TV-en viser en ekstern inngang (HDMI). TV-en oppgir ikke hvilken.",
-        "es": "Si el televisor muestra una entrada externa (HDMI). El televisor no indica cuál.",
-        "da": "Om tv'et viser en ekstern indgang (HDMI). Tv'et oplyser ikke hvilken.",
-        "pl": "Czy telewizor wyświetla wejście zewnętrzne (HDMI). Telewizor nie podaje, które."
-      },
-      "getable": true,
-      "setable": false,
-      "uiComponent": "sensor",
-      "insights": false,
-      "icon": "assets/capabilities/source.svg"
     },
     "key_adjust": {
       "type": "boolean",
@@ -3396,6 +3471,85 @@
       "getable": true,
       "setable": true,
       "uiComponent": "toggle"
+    },
+    "watch_mode": {
+      "type": "enum",
+      "title": {
+        "en": "Watching",
+        "nl": "Kijkt naar",
+        "de": "Wiedergabe",
+        "fr": "Lecture",
+        "it": "In visione",
+        "sv": "Tittar på",
+        "no": "Ser på",
+        "es": "Viendo",
+        "da": "Ser",
+        "pl": "Oglądane"
+      },
+      "desc": {
+        "en": "Whether the TV shows the tuner, an external input (HDMI, ...) or an app. The TV doesn't report which input.",
+        "nl": "Of de tv de tuner, een externe ingang (HDMI, ...) of een app toont. De tv meldt niet welke ingang.",
+        "de": "Ob der Fernseher den Tuner, einen externen Eingang (HDMI, ...) oder eine App zeigt. Welcher Eingang, meldet der Fernseher nicht.",
+        "fr": "Indique si le téléviseur affiche le tuner, une entrée externe (HDMI, ...) ou une application. Le téléviseur ne précise pas quelle entrée.",
+        "it": "Indica se il televisore mostra il sintonizzatore, un ingresso esterno (HDMI, ...) o un'app. Il televisore non indica quale ingresso.",
+        "sv": "Om TV:n visar tunern, en extern ingång (HDMI, ...) eller en app. TV:n anger inte vilken ingång.",
+        "no": "Om TV-en viser tuneren, en ekstern inngang (HDMI, ...) eller en app. TV-en oppgir ikke hvilken inngang.",
+        "es": "Si el televisor muestra el sintonizador, una entrada externa (HDMI, ...) o una aplicación. El televisor no indica qué entrada.",
+        "da": "Om tv'et viser tuneren, en ekstern indgang (HDMI, ...) eller en app. Tv'et oplyser ikke hvilken indgang.",
+        "pl": "Czy telewizor pokazuje tuner, wejście zewnętrzne (HDMI, ...) czy aplikację. Telewizor nie podaje, które wejście."
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": false,
+      "icon": "assets/capabilities/source.svg",
+      "values": [
+        {
+          "id": "tv",
+          "title": {
+            "en": "TV",
+            "nl": "Tv",
+            "de": "TV",
+            "fr": "TV",
+            "it": "TV",
+            "sv": "TV",
+            "no": "TV",
+            "es": "TV",
+            "da": "TV",
+            "pl": "Telewizja"
+          }
+        },
+        {
+          "id": "external",
+          "title": {
+            "en": "External input",
+            "nl": "Externe ingang",
+            "de": "Externer Eingang",
+            "fr": "Entrée externe",
+            "it": "Ingresso esterno",
+            "sv": "Extern ingång",
+            "no": "Ekstern inngang",
+            "es": "Entrada externa",
+            "da": "Ekstern indgang",
+            "pl": "Wejście zewnętrzne"
+          }
+        },
+        {
+          "id": "app",
+          "title": {
+            "en": "App",
+            "nl": "App",
+            "de": "App",
+            "fr": "Application",
+            "it": "App",
+            "sv": "App",
+            "no": "App",
+            "es": "Aplicación",
+            "da": "App",
+            "pl": "Aplikacja"
+          }
+        }
+      ]
     }
   },
   "discovery": {

@@ -225,7 +225,7 @@ export class StatePoller {
       { name: "ambilight/currentconfiguration", run: () => this.api.getAmbilight(),     apply: (v) => this.listener.handleAmbilightChange("poll", v as AmbilightConfiguration), gateCapability: "ambilight_onoff" },
       { name: "powerstate",                     run: () => this.api.getPowerState(),    apply: (v) => this.listener.handlePowerStateChange("poll", v as PowerState) },
       { name: "sources/current",                run: () => this.api.getCurrentSource(), apply: (v) => this.listener.handleCurrentSourceChange("poll", v as CurrentSource), gateCapability: "current_source" },
-      { name: "context",                        run: () => this.api.getContext(),       apply: (v) => this.listener.handleContextChange?.("poll", v as TvContext), gateCapability: "external_input" },
+      { name: "context",                        run: () => this.api.getContext(),       apply: (v) => this.listener.handleContextChange?.("poll", v as TvContext), gateCapability: "watch_mode"    },
     ];
     if (menuNodes.length > 0) {
       steps.push({

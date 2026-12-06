@@ -1,0 +1,79 @@
+{
+  "type": "enum",
+  "title": {
+    "en": "Watching",
+    "nl": "Kijkt naar",
+    "de": "Wiedergabe",
+    "fr": "Lecture",
+    "it": "In visione",
+    "sv": "Tittar på",
+    "no": "Ser på",
+    "es": "Viendo",
+    "da": "Ser",
+    "pl": "Oglądane"
+  },
+  "desc": {
+    "en": "Whether the TV shows the tuner, an external input (HDMI, ...) or an app. The TV doesn't report which input.",
+    "nl": "Of de tv de tuner, een externe ingang (HDMI, ...) of een app toont. De tv meldt niet welke ingang.",
+    "de": "Ob der Fernseher den Tuner, einen externen Eingang (HDMI, ...) oder eine App zeigt. Welcher Eingang, meldet der Fernseher nicht.",
+    "fr": "Indique si le téléviseur affiche le tuner, une entrée externe (HDMI, ...) ou une application. Le téléviseur ne précise pas quelle entrée.",
+    "it": "Indica se il televisore mostra il sintonizzatore, un ingresso esterno (HDMI, ...) o un'app. Il televisore non indica quale ingresso.",
+    "sv": "Om TV:n visar tunern, en extern ingång (HDMI, ...) eller en app. TV:n anger inte vilken ingång.",
+    "no": "Om TV-en viser tuneren, en ekstern inngang (HDMI, ...) eller en app. TV-en oppgir ikke hvilken inngang.",
+    "es": "Si el televisor muestra el sintonizador, una entrada externa (HDMI, ...) o una aplicación. El televisor no indica qué entrada.",
+    "da": "Om tv'et viser tuneren, en ekstern indgang (HDMI, ...) eller en app. Tv'et oplyser ikke hvilken indgang.",
+    "pl": "Czy telewizor pokazuje tuner, wejście zewnętrzne (HDMI, ...) czy aplikację. Telewizor nie podaje, które wejście."
+  },
+  "getable": true,
+  "setable": false,
+  "uiComponent": "sensor",
+  "insights": false,
+  "icon": "assets/capabilities/source.svg",
+  "values": [
+    {
+      "id": "tv",
+      "title": {
+        "en": "TV",
+        "nl": "Tv",
+        "de": "TV",
+        "fr": "TV",
+        "it": "TV",
+        "sv": "TV",
+        "no": "TV",
+        "es": "TV",
+        "da": "TV",
+        "pl": "Telewizja"
+      }
+    },
+    {
+      "id": "external",
+      "title": {
+        "en": "External input",
+        "nl": "Externe ingang",
+        "de": "Externer Eingang",
+        "fr": "Entrée externe",
+        "it": "Ingresso esterno",
+        "sv": "Extern ingång",
+        "no": "Ekstern inngang",
+        "es": "Entrada externa",
+        "da": "Ekstern indgang",
+        "pl": "Wejście zewnętrzne"
+      }
+    },
+    {
+      "id": "app",
+      "title": {
+        "en": "App",
+        "nl": "App",
+        "de": "App",
+        "fr": "Application",
+        "it": "App",
+        "sv": "App",
+        "no": "App",
+        "es": "Aplicación",
+        "da": "App",
+        "pl": "Aplikacja"
+      }
+    }
+  ]
+}

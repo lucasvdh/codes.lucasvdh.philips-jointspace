@@ -5,7 +5,7 @@ import { analyseReport } from "./diagnostic-analysis";
 import { ActivityEntry, activityLog, commandScope, deviceScope, PAIRING_SCOPE } from "./activity-log";
 import { PAIR_DEVICE_INFO, probeTransport } from "./pairing-logic";
 import { decryptSystemField, extractOsType, extractPairingType, extractSecuredTransport } from "./quirks";
-import { defaultHdmiInputId, HDMI_PORTS, hdmiInputScheme } from "./hdmi-inputs";
+import { defaultHdmiInputId, HDMI_PORTS, hdmiInputScheme } from "./tv-inputs";
 import { PairingStatus } from "./enums";
 import {
   currentAmbilightMode,
@@ -666,7 +666,7 @@ export function renderMarkdown(report: DiagnosticReport): string {
     if (extractOsType(system)?.startsWith("MSAF_")) {
       const scheme = hdmiInputScheme(softwareVersion);
       const ids = HDMI_PORTS.map((port) => `HDMI ${port} = \`${defaultHdmiInputId(port, scheme)}\``).join(", ");
-      lines.push(`- HDMI input ids (derived from the software version, unless set in the device settings): ${ids}`);
+      lines.push(`- Derived HDMI input ids (used until the inputs are scanned or edited, see the device store): ${ids}`);
     }
     lines.push(`- Pairing type: ${extractPairingType(system) ?? "none"}`);
     lines.push(`- Secured transport advertised: ${extractSecuredTransport(system) ? "yes" : "no"}`);

@@ -10,6 +10,9 @@ import {
 } from "./drivers/philips-jointspace/diagnostic";
 import { JointspaceApi } from "./drivers/philips-jointspace/jointspace-api";
 import { uniqueByAddress } from "./drivers/philips-jointspace/diagnostic-analysis";
+import { AdbError, loadOrCreateAdbKey } from "./drivers/philips-jointspace/adb-client";
+import { scanTvInputs, ScanStage } from "./drivers/philips-jointspace/input-scan";
+import { InputList, sanitizeInputs, TvInput } from "./drivers/philips-jointspace/tv-inputs";
 
 const DRIVER_ID = "philips-jointspace";
 
@@ -24,6 +27,22 @@ const DRIVER_ID = "philips-jointspace";
 const EVENT_PROGRESS = "philips-tv:report:progress";
 const EVENT_COMPLETE = "philips-tv:report:complete";
 const EVENT_ERROR = "philips-tv:report:error";
+
+const EVENT_SCAN_PROGRESS = "philips-tv:inputs:progress";
+const EVENT_SCAN_COMPLETE = "philips-tv:inputs:complete";
+const EVENT_SCAN_ERROR = "philips-tv:inputs:error";
+
+// /userdata survives app updates and isn't readable through the settings API.
+const ADB_KEY_PATH = "/userdata/adbkey.json";
+const ADB_KEY_NAME = "Homey (Philips TV app)";
+
+const SCAN_MESSAGES: Record<ScanStage, string> = {
+  connecting: "Connecting to the TV's debugging port…",
+  authenticating: "Logging in…",
+  "confirm-on-tv": "Confirm on the TV: tick 'Always allow from this computer' and choose OK.",
+  running: "Reading the TV's inputs…",
+  retrying: "No confirmation seen yet; trying once more…",
+};
 
 interface ApiArgs {
   homey: any;
@@ -43,7 +62,91 @@ interface DeviceLite {
   getJointspaceClient?: () => JointspaceApi;
 }
 
+interface InputDevice extends DeviceLite {
+  getSettings(): { ipAddress?: string };
+  getAvailable?(): boolean;
+  isAndroidTv(): boolean;
+  getSoftwareVersion(): string | null;
+  getInputList(): InputList;
+  setInputList(list: InputList | null): Promise<void>;
+  selectInput(input: Pick<TvInput, "id" | "label">): Promise<void>;
+}
+
+function findDevice<T extends DeviceLite = DeviceLite>(homey: any, deviceId: unknown): T {
+  const device = homey.drivers
+    .getDriver(DRIVER_ID)
+    .getDevices()
+    .find((d: DeviceLite) => String(d.getData().id ?? "") === String(deviceId ?? ""));
+  if (!device) throw new Error(`No paired TV found with id ${deviceId}`);
+  return device as T;
+}
+
+function describeInputs(device: InputDevice) {
+  return {
+    name: device.getName(),
+    ip: device.getSettings().ipAddress ?? null,
+    android: device.isAndroidTv(),
+    softwareVersion: device.getSoftwareVersion(),
+    ...device.getInputList(),
+  };
+}
+
 module.exports = {
+  async getInputs({ homey, query }: ApiArgs & { query: { deviceId?: string } }) {
+    return describeInputs(findDevice<InputDevice>(homey, query?.deviceId));
+  },
+
+  /** Saves an edited or scanned list; inputs null goes back to the derived HDMI 1-4. */
+  async saveInputs({ homey, body }: ApiArgs & { body: { deviceId: string; origin?: string; inputs: unknown } }) {
+    const device = findDevice<InputDevice>(homey, body?.deviceId);
+    if (body.inputs === null) {
+      await device.setInputList(null);
+    } else {
+      const inputs = sanitizeInputs(body.inputs);
+      if (inputs.length === 0) throw new Error("Keep at least one input, or reset to the defaults.");
+      await device.setInputList({ origin: body.origin === "scan" ? "scan" : "manual", inputs });
+    }
+    return describeInputs(device);
+  },
+
+  async testInput({ homey, body }: ApiArgs & { body: { deviceId: string; id: string; label?: string } }) {
+    const device = findDevice<InputDevice>(homey, body?.deviceId);
+    const [input] = sanitizeInputs([{ id: body.id, label: body.label || body.id }]);
+    await device.selectInput(input);
+    return { ok: true };
+  },
+
+  /** Runs in the background like the report: the TV may wait minutes for someone to confirm. */
+  async scanInputs({ homey, body }: ApiArgs & { body: { deviceId: string } }): Promise<{ runId: string }> {
+    const device = findDevice<InputDevice>(homey, body?.deviceId);
+    const host = device.getSettings().ipAddress;
+    if (!host) throw new Error("This TV has no IP address in its settings.");
+
+    const runId = randomUUID();
+    const emit = (event: string, payload: Record<string, unknown>) => {
+      Promise.resolve()
+        .then(() => homey.api.realtime(event, { runId, ...payload }))
+        .catch((err: unknown) => homey.app?.error?.(`realtime emit ${event} failed: ${(err as Error).message}`));
+    };
+    void (async () => {
+      try {
+        const key = loadOrCreateAdbKey(ADB_KEY_PATH, ADB_KEY_NAME);
+        const inputs = await scanTvInputs({
+          host,
+          key,
+          onStage: (stage) => emit(EVENT_SCAN_PROGRESS, { stage, message: SCAN_MESSAGES[stage] }),
+        });
+        homey.app?.log?.(`Input scan of ${host}: ${inputs.map((i) => `${i.label}=${i.id}`).join(", ")}`);
+        emit(EVENT_SCAN_COMPLETE, { inputs });
+      } catch (err) {
+        const code = err instanceof AdbError ? err.code : "error";
+        homey.app?.log?.(`Input scan of ${host} failed (${code}): ${(err as Error).message}`);
+        emit(EVENT_SCAN_ERROR, { code, message: (err as Error).message ?? String(err) });
+      }
+    })();
+    return { runId };
+  },
+
   async listDevices({ homey }: ApiArgs): Promise<Array<{ id: string; name: string }>> {
     const driver = homey.drivers.getDriver(DRIVER_ID);
     return driver.getDevices().map((d: DeviceLite) => ({

@@ -233,7 +233,7 @@ export interface CurrentSource {
   id: string;
 }
 
-/** level1 is "WatchExtension" while an HDMI input plays, "NA" in apps and the launcher. */
+/** level1: "WatchTv" on the tuner, "WatchExtension" on an external input, "NA" in apps and the launcher. */
 export interface TvContext {
   level1?: string;
   level2?: string;

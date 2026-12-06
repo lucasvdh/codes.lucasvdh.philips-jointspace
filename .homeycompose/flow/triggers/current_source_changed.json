@@ -1,5 +1,6 @@
 {
   "id": "current_source_changed",
+  "highlight": true,
   "title": {
     "en": "Source changed",
     "nl": "Bron gewijzigd",
@@ -35,7 +36,7 @@
     {
       "name": "device",
       "type": "device",
-      "filter": "driver_id=philips-jointspace"
+      "filter": "driver_id=philips-jointspace&capabilities=current_source"
     }
   ]
 }

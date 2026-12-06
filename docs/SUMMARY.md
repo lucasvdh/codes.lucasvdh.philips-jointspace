@@ -11,6 +11,7 @@
 ## Guides
 
 * [Pairing](guides/pairing.md)
+* [Switching inputs](guides/switching-inputs.md)
 
 ## Development
 

@@ -1,0 +1,75 @@
+{
+  "id": "select_input",
+  "highlight": true,
+  "title": {
+    "en": "Switch to input",
+    "nl": "Schakel naar ingang",
+    "de": "Zu Eingang wechseln",
+    "fr": "Passer à l'entrée",
+    "it": "Passa all'ingresso",
+    "sv": "Byt till ingång",
+    "no": "Bytt til inngang",
+    "es": "Cambiar a entrada",
+    "da": "Skift til indgang",
+    "pl": "Przełącz na wejście"
+  },
+  "titleFormatted": {
+    "en": "Switch to [[input]]",
+    "nl": "Schakel naar [[input]]",
+    "de": "Zu [[input]] wechseln",
+    "fr": "Passer à [[input]]",
+    "it": "Passa a [[input]]",
+    "sv": "Byt till [[input]]",
+    "no": "Bytt til [[input]]",
+    "es": "Cambiar a [[input]]",
+    "da": "Skift til [[input]]",
+    "pl": "Przełącz na [[input]]"
+  },
+  "hint": {
+    "en": "Lists the TV's own inputs once they are scanned on the app's settings page; until then HDMI 1-4. See the app's documentation, 'Switching inputs'.",
+    "nl": "Toont de eigen ingangen van de tv zodra ze zijn opgehaald op de instellingenpagina van de app; tot dan HDMI 1-4. Zie de documentatie van de app, 'Switching inputs'.",
+    "de": "Zeigt die Eingänge des Fernsehers, sobald sie auf der Einstellungsseite der App ausgelesen sind; bis dahin HDMI 1-4. Siehe die Dokumentation der App, 'Switching inputs'.",
+    "fr": "Affiche les entrées du téléviseur une fois lues sur la page de réglages de l'app ; en attendant HDMI 1-4. Voir la documentation de l'app, « Switching inputs ».",
+    "it": "Mostra gli ingressi del televisore dopo averli letti nella pagina delle impostazioni dell'app; fino ad allora HDMI 1-4. Vedi la documentazione dell'app, 'Switching inputs'.",
+    "sv": "Visar TV:ns egna ingångar när de har lästs in på appens inställningssida; tills dess HDMI 1-4. Se appens dokumentation, 'Switching inputs'.",
+    "no": "Viser TV-ens egne innganger når de er lest inn på appens innstillingsside; til da HDMI 1-4. Se appens dokumentasjon, 'Switching inputs'.",
+    "es": "Muestra las entradas del televisor una vez leídas en la página de ajustes de la app; hasta entonces HDMI 1-4. Consulta la documentación de la app, 'Switching inputs'.",
+    "da": "Viser tv'ets egne indgange, når de er læst ind på appens indstillingsside; indtil da HDMI 1-4. Se appens dokumentation, 'Switching inputs'.",
+    "pl": "Pokazuje wejścia telewizora po ich odczytaniu na stronie ustawień aplikacji; do tego czasu HDMI 1-4. Zobacz dokumentację aplikacji, 'Switching inputs'."
+  },
+  "args": [
+    {
+      "name": "device",
+      "type": "device",
+      "filter": "driver_id=philips-jointspace"
+    },
+    {
+      "name": "input",
+      "type": "autocomplete",
+      "title": {
+        "en": "Input",
+        "nl": "Ingang",
+        "de": "Eingang",
+        "fr": "Entrée",
+        "it": "Ingresso",
+        "sv": "Ingång",
+        "no": "Inngang",
+        "es": "Entrada",
+        "da": "Indgang",
+        "pl": "Wejście"
+      },
+      "placeholder": {
+        "en": "HDMI 1",
+        "nl": "HDMI 1",
+        "de": "HDMI 1",
+        "fr": "HDMI 1",
+        "it": "HDMI 1",
+        "sv": "HDMI 1",
+        "no": "HDMI 1",
+        "es": "HDMI 1",
+        "da": "HDMI 1",
+        "pl": "HDMI 1"
+      }
+    }
+  ]
+}

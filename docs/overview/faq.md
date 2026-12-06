@@ -146,13 +146,9 @@ If your TV got a new IP from your router, you don't need to remove and re-pair t
 2. Tap the overflow menu (three dots) → **Repair**.
 3. The wizard runs the same discovery / IP-entry / authentication steps as a fresh pair, but applies the new IP and credentials to the existing device. Flows that reference the device keep working.
 
-### Selecting an HDMI source picks the wrong input
+### Switching inputs picks the wrong input, or the TV shows "Other"
 
-Android Philips TVs have no API to list or select their inputs. The app opens the input directly, using the input id that belongs to the TV's chassis: `com.mediatek.tvinput/.hdmi.HDMIInputService/HW5` to `HW8` for HDMI 1 to 4 on most models, and `com.mediatek.tis/.HdmiInputService/HW2` to `HW5` on 2023 and newer models. The diagnostic report shows which ids the app uses for your TV.
-
-If your TV uses different ids, you can set them per HDMI port under the device's settings → **HDMI inputs (advanced)**. To find them, enable network debugging on the TV and run `adb shell dumpsys tv_input` from a computer: the lines with `HDMIInputService` (or `HdmiInputService`) and `hdmi_port=1` to `4` show the id of each port. Please also mention your TV model and the ids in a [GitHub issue](https://github.com/lucasvdh/codes.lucasvdh.philips-jointspace/issues), so the app can pick them automatically.
-
-The app can't tell which HDMI input is playing: the TV only reports that an external input is active. That is what the **External input** capability shows.
+Android Philips TVs have no API to list or select their inputs, so the app opens them through the TV's own TV app, with input ids that differ per model. Let Homey read the right ids from the TV on the app's settings page (**Apps → Philips TV → Configure → Inputs**). The guide [Switching inputs](../guides/switching-inputs.md) explains how it works and walks you through it.
 
 ### How do I report a problem?
 

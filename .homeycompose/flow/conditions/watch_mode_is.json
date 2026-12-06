@@ -1,0 +1,97 @@
+{
+  "id": "watch_mode_is",
+  "title": {
+    "en": "Is !{{|not}} watching ...",
+    "nl": "Kijkt !{{|niet}} naar ...",
+    "de": "Gibt !{{|nicht}} wieder ...",
+    "fr": "!{{Affiche|N'affiche pas}} ...",
+    "it": "!{{Mostra|Non mostra}} ...",
+    "sv": "Tittar !{{|inte}} på ...",
+    "no": "Ser !{{|ikke}} på ...",
+    "es": "!{{Está|No está}} viendo ...",
+    "da": "Ser !{{|ikke}} ...",
+    "pl": "!{{Ogląda|Nie ogląda}} ..."
+  },
+  "titleFormatted": {
+    "en": "Is !{{|not}} watching [[mode]]",
+    "nl": "Kijkt !{{|niet}} naar [[mode]]",
+    "de": "Gibt !{{|nicht}} [[mode]] wieder",
+    "fr": "!{{Affiche|N'affiche pas}} [[mode]]",
+    "it": "!{{Mostra|Non mostra}} [[mode]]",
+    "sv": "Tittar !{{|inte}} på [[mode]]",
+    "no": "Ser !{{|ikke}} på [[mode]]",
+    "es": "!{{Está|No está}} viendo [[mode]]",
+    "da": "Ser !{{|ikke}} [[mode]]",
+    "pl": "!{{Ogląda|Nie ogląda}} [[mode]]"
+  },
+  "args": [
+    {
+      "name": "device",
+      "type": "device",
+      "filter": "driver_id=philips-jointspace&capabilities=watch_mode"
+    },
+    {
+      "name": "mode",
+      "type": "dropdown",
+      "title": {
+        "en": "Watching",
+        "nl": "Kijkt naar",
+        "de": "Wiedergabe",
+        "fr": "Lecture",
+        "it": "In visione",
+        "sv": "Tittar på",
+        "no": "Ser på",
+        "es": "Viendo",
+        "da": "Ser",
+        "pl": "Oglądane"
+      },
+      "values": [
+        {
+          "id": "tv",
+          "title": {
+            "en": "TV",
+            "nl": "Tv",
+            "de": "TV",
+            "fr": "TV",
+            "it": "TV",
+            "sv": "TV",
+            "no": "TV",
+            "es": "TV",
+            "da": "TV",
+            "pl": "Telewizja"
+          }
+        },
+        {
+          "id": "external",
+          "title": {
+            "en": "External input",
+            "nl": "Externe ingang",
+            "de": "Externer Eingang",
+            "fr": "Entrée externe",
+            "it": "Ingresso esterno",
+            "sv": "Extern ingång",
+            "no": "Ekstern inngang",
+            "es": "Entrada externa",
+            "da": "Ekstern indgang",
+            "pl": "Wejście zewnętrzne"
+          }
+        },
+        {
+          "id": "app",
+          "title": {
+            "en": "App",
+            "nl": "App",
+            "de": "App",
+            "fr": "Application",
+            "it": "App",
+            "sv": "App",
+            "no": "App",
+            "es": "Aplicación",
+            "da": "App",
+            "pl": "Aplikacja"
+          }
+        }
+      ]
+    }
+  ]
+}
