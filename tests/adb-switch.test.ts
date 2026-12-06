@@ -21,7 +21,9 @@ test("am start output tells whether it worked", () => {
   assert.equal(amStartFailed("Starting: Intent { act=org.droidtv.playtv.SELECTURI cmp=org.droidtv.playtv/.PlayTvActivity (has extras) }"), false);
   assert.equal(amStartFailed("Starting: Intent { ... }\nError: Activity class {org.droidtv.playtv/org.droidtv.playtv.PlayTvActivity} does not exist."), true);
   assert.equal(amStartFailed("Starting: Intent { ... }\nError: Activity not started, unable to resolve Intent { ... }"), true);
-  assert.equal(amStartFailed("Warning: Activity not started, intent has been delivered to currently running top-most instance."), true);
+  // PlayTv already in front: the intent still arrives (seen on a TPM171E).
+  assert.equal(amStartFailed("Starting: Intent { ... }\nWarning: Activity not started, its current task has been brought to the front"), false);
+  assert.equal(amStartFailed("Warning: Activity not started, intent has been delivered to currently running top-most instance."), false);
   assert.equal(amStartFailed("java.lang.SecurityException: Permission Denial: starting Intent"), true);
 });
 

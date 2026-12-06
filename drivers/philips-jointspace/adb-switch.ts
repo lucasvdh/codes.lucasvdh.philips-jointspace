@@ -24,9 +24,13 @@ export function viewCommand(inputId: string): string {
   return `am start -a android.intent.action.VIEW -d ${quote(passthroughUri(inputId))} 2>&1`;
 }
 
-/** `am start` exits 0 even when it couldn't start anything; its output says so. */
+/**
+ * `am start` exits 0 even when it couldn't start anything; its output says so.
+ * "Warning: Activity not started, its current task has been brought to the front"
+ * is fine: the TV app was already showing and got the intent.
+ */
 export function amStartFailed(output: string): boolean {
-  return /^(Error|Exception|Warning: Activity not started)|does not exist|Unable to resolve|SecurityException|Permission Denial/im.test(output);
+  return /^(Error|Exception)|does not exist|unable to resolve|SecurityException|Permission Denial/im.test(output);
 }
 
 /**
