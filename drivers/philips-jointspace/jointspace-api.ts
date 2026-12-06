@@ -673,7 +673,7 @@ export class JointspaceApi {
       url,
       data: opts.data,
       timeoutMs: opts.timeoutMs ?? DEFAULT_TIMEOUT_MS,
-      agent: protocol === "https" ? this.httpsAgent : undefined,
+      httpsAgent: this.httpsAgent,
       // No explicit Connection header. Letting keep-alive run recycles the
       // same socket for the digest auth 401-challenge + auth-retry
       // handshake. Forcing Connection: close (as a previous attempt at the
