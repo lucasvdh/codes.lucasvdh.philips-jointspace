@@ -40,7 +40,15 @@ export class CachedDigestAuth {
 
   async request(config: HttpRequest): Promise<HttpResponse> {
     if (this.challenge) {
-      const attempt = await this.send(this.withAuthHeader(config, this.challenge));
+      let attempt: HttpResponse;
+      try {
+        attempt = await this.send(this.withAuthHeader(config, this.challenge));
+      } catch (err) {
+        // The TV ties a nonce to its connection: after a reset, start the retry with a fresh challenge.
+        this.challenge = null;
+        this.cachedHa1 = null;
+        throw err;
+      }
       if (!this.is401(attempt)) return attempt;
       // Cached challenge stale or rotated - fall through to fresh challenge.
       this.challenge = null;
