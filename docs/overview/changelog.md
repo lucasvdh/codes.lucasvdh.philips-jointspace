@@ -8,6 +8,26 @@ Here, you'll find a list of meaningful changes made to the app, with the most re
 
 <details>
 
+<summary>v3.10.0 - 2026-12</summary>
+
+#### Features
+
+* **Switch to input on Android TVs.** Android Philips TVs don't offer the API's `/sources`, so the app now asks the TV's own TV app (PlayTv) to show an input, the way the TV's menu does. The new **Switch to input** action covers HDMI, the TV tuner, component and other inputs; on older TVs it lists the TV's own sources. **Select a source** (HDMI 1-4) is deprecated: existing Flows keep working, new Flows offer the new card. See [Switching inputs](../guides/switching-inputs.md).
+* **Reading the inputs over ADB.** The input ids differ per TV model and the Philips API can't list them. The settings page can read them from the TV over ADB (`dumpsys tv_input`) after you turn on debugging and confirm once on the TV. You can rename the inputs, test each one and add ids by hand. HDMI ports are named after the devices on them over HDMI-CEC, such as "HDMI 1 (SHIELD)". Without a scan the app uses the known HDMI 1-4 ids for the TV's software version.
+* **Watching.** On Android TVs a **Watching** capability shows whether the TV shows the tuner, an external input or an app, with a **Started watching …** trigger and an **Is watching …** condition.
+* **New settings page,** built on the Homey Style Library: an overview with subpages for the inputs, the ADB connection and the diagnostic report, in English and Dutch. With more than one TV you choose the TV first; without one it opens the report by IP address.
+* **Android details in the diagnostic report.** When Homey is connected over ADB, the report includes the TV's model and Android version, the input hardware with the input id mapped to each, HDMI-CEC devices, the app on screen and the full `dumpsys tv_input`. The TV filters out the serial number and MAC addresses, and the report never asks anything on the TV.
+* **Highlighted Flow cards:** Switch to input, Source changed and Started watching … are highlighted; Send a key no longer is.
+
+#### Fixes
+
+* **Source changed** and **The source is …** now only show for TVs that report their source, instead of also on Android TVs where they never fired.
+* Copying the diagnostic report works in the Homey web app (my.homey.app), not only on mobile.
+
+</details>
+
+<details>
+
 <summary>v3.9.0 - 2026-11</summary>
 
 #### Features
