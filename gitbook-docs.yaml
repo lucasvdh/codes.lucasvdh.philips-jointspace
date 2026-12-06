@@ -1,0 +1,12 @@
+$schema: https://api.gitbook.com/gitbook-docs.yaml
+site:
+  title: Homey Philips TV
+  structure:
+    - type: space
+      key: space-en
+      title: Homey Philips TV
+      path: en
+      default: true
+      content:
+        directory: ./docs
+        language: en
