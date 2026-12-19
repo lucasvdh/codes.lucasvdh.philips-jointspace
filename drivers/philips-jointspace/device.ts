@@ -794,6 +794,8 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
       if (!on && this.getCapabilityValue("current_application") !== null) {
         this.setCapabilityValue("current_application", null).catch(this.error.bind(this));
       }
+      // A TV in standby has its screen off, but doesn't always say so on /screenstate.
+      if (!on) this.handleScreenStateChange(source, { screenstate: "Off" });
       this.updatePlaybackWatcher();
     }
   }
