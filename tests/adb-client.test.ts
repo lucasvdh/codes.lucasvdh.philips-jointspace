@@ -170,3 +170,24 @@ test("a trusted-only retry fails instead of prompting again", async () => {
     );
   });
 });
+
+test("onOutput streams the output instead of collecting it", async () => {
+  const tv: FakeTv = { known: [key.publicKey], output: "@@SESSIONS\n@@AUDIO\n@@END\n", commands: [] };
+  const pieces: string[] = [];
+  await withFakeTv(tv, async (port) => {
+    const out = await adbShell({ host: "127.0.0.1", port, key, command: "while :; do ...; done", onOutput: (t) => pieces.push(t) });
+    assert.equal(out, "");
+  });
+  assert.equal(pieces.length, 2);
+  assert.equal(pieces.join(""), "@@SESSIONS\n@@AUDIO\n@@END\n");
+});
+
+test("onOutput keeps a UTF-8 character that is split across chunks whole", async () => {
+  // The fake TV cuts after 10 bytes: "Wiedergab" + the first byte of "é".
+  const tv: FakeTv = { known: [key.publicKey], output: "Wiedergabé läuft", commands: [] };
+  const pieces: string[] = [];
+  await withFakeTv(tv, async (port) => {
+    await adbShell({ host: "127.0.0.1", port, key, command: "x", onOutput: (t) => pieces.push(t) });
+  });
+  assert.equal(pieces.join(""), "Wiedergabé läuft");
+});

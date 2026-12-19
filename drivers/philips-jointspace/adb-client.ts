@@ -1,6 +1,7 @@
 /**
  * Just enough of the ADB wire protocol to run one shell command on a TV with
- * network debugging on: CNXN, RSA AUTH, OPEN "shell:", read until CLSE. See
+ * network debugging on: CNXN, RSA AUTH, OPEN "shell:", read until CLSE (or,
+ * with onOutput, stream the output until the caller aborts). See
  * https://android.googlesource.com/platform/packages/modules/adb/+/HEAD/protocol.txt
  * Wireless debugging with a pairing code (TLS, Android 11+) is not supported.
  */
@@ -176,6 +177,12 @@ export interface AdbShellOptions {
   confirmTimeoutMs?: number;
   /** false: fail with "rejected" instead of asking the TV to trust a new key. */
   askToTrust?: boolean;
+  /**
+   * Streams the output instead of collecting it: for a command that keeps
+   * running until it is aborted. timeoutMs then also bounds the silence
+   * between two pieces of output. The promise resolves with "".
+   */
+  onOutput?: (text: string) => void;
   signal?: AbortSignal;
   connect?: (host: string, port: number) => Duplex;
 }
@@ -194,6 +201,7 @@ export function adbShell(options: AdbShellOptions): Promise<string> {
     const socket = (options.connect ?? defaultConnect)(host, port);
     const reader = new MessageReader();
     const output: Buffer[] = [];
+    const decoder = new TextDecoder("utf-8");
     let stage: AdbStage = "connecting";
     let signed = false;
     let remoteId: number | null = null;
@@ -258,7 +266,8 @@ export function adbShell(options: AdbShellOptions): Promise<string> {
         case A_WRTE:
           if (message.arg1 !== LOCAL_ID) return;
           remoteId = message.arg0;
-          output.push(Buffer.from(message.data));
+          if (options.onOutput) options.onOutput(decoder.decode(message.data, { stream: true }));
+          else output.push(Buffer.from(message.data));
           arm(timeoutMs, () => new AdbError("timeout", "The TV stopped sending the command's output."));
           send(A_OKAY, LOCAL_ID, remoteId);
           return;
