@@ -934,7 +934,8 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     // Accept both "On" (every live firmware we've tested) and "screenOn"
     // (defensive - we've never seen it in the wild but the value-format
     // for this endpoint isn't officially documented).
-    const on = state.screenstate === "On" || state.screenstate === "screenOn";
+    // A TV in standby keeps reporting "On"; the screen of a TV that is off is off.
+    const on = (state.screenstate === "On" || state.screenstate === "screenOn") && this.getCapabilityValue("onoff") !== false;
     if (this.getCapabilityValue(CAPABILITY_SCREEN_ON) !== on) {
       this.logToReport(`Screen state -> ${on ? "on" : "off"} (${source})`);
       this.setCapabilityValue(CAPABILITY_SCREEN_ON, on).catch(this.error.bind(this));

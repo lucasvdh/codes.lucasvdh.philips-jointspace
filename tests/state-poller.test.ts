@@ -46,6 +46,7 @@ function api(overrides: Record<string, unknown>): JointspaceApi {
     getCurrentSource: ok,
     getContext: ok,
     getMenuCurrent: ok,
+    getScreenState: ok,
     notifyChange: async () => null,
     ...overrides,
   } as unknown as JointspaceApi;
@@ -190,6 +191,31 @@ test("the poll reads /context only for a device with the watch mode capability",
 
     assert.ok(pollDone);
     assert.deepEqual(contexts, present.size > 0 ? [{ level1: "WatchExtension" }] : []);
+  }
+});
+
+test("the poll reads /screenstate only for a device with the screen capability", async () => {
+  for (const present of [new Set(["screen_on"]), new Set<string>()]) {
+    const { host } = fakeTimers();
+    const states: unknown[] = [];
+    let pollDone = false;
+    const tv = api({
+      getScreenState: async () => ({ screenstate: "On" }),
+      getPowerState: async () => { pollDone = true; return {}; },
+    });
+    const poller = new StatePoller(
+      tv,
+      listener({ isCapabilityPresent: (id) => present.has(id), handleScreenStateChange: (_s, v) => states.push(v) }),
+      () => undefined,
+      host,
+      { notifyChangeSupported: false },
+    );
+    poller.start();
+    for (let i = 0; i < 40; i++) await flush();
+    poller.stop();
+
+    assert.ok(pollDone);
+    assert.deepEqual(states, present.size > 0 ? [{ screenstate: "On" }] : []);
   }
 });
 
