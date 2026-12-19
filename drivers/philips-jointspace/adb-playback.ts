@@ -1,0 +1,204 @@
+/**
+ * Whether an Android TV is playing something, read over ADB. The JointSpace
+ * API has no playback state; Android's media sessions do.
+ *
+ * One ADB shell stays open while the TV is on and prints a short report every
+ * second, so a change reaches Homey within a few seconds without a new ADB
+ * handshake per check.
+ */
+import { AdbError, AdbKey, adbShell, AdbShellOptions } from "./adb-client";
+
+export type PlaybackState = "playing" | "paused" | "stopped";
+
+export interface PlaybackSnapshot {
+  state: PlaybackState;
+  /** Package of the media session that decided the state; null when audio decided it or nothing plays. */
+  app: string | null;
+}
+
+const SESSIONS_MARK = "@@SESSIONS";
+const AUDIO_MARK = "@@AUDIO";
+const END_MARK = "@@END";
+
+/** Seconds between two reports. */
+export const PLAYBACK_REPORT_INTERVAL_S = 1;
+
+/**
+ * The shell loop. grep keeps each report to a few lines:
+ * - media_session: per session "package=", "active=" and "state=PlaybackState {state=N, ...}".
+ * - audio: the current players ("ID:31 -- type:... -- state:started -- attr:AudioAttributes: usage=USAGE_MEDIA ..."),
+ *   for apps that play without a media session. The event log in the same dump
+ *   ("player piid:31 state:started") has no "ID:" and is left out.
+ */
+export function playbackWatchCommand(intervalS = PLAYBACK_REPORT_INTERVAL_S): string {
+  return [
+    "while :; do",
+    `echo ${SESSIONS_MARK};`,
+    "dumpsys media_session 2>/dev/null | grep -E 'package=|active=|state=PlaybackState';",
+    `echo ${AUDIO_MARK};`,
+    "dumpsys audio 2>/dev/null | grep -E 'ID:[0-9]+ .*state:started';",
+    `echo ${END_MARK};`,
+    `sleep ${intervalS};`,
+    "done",
+  ].join(" ");
+}
+
+// PlaybackState constants: 3 playing, 4 fast forwarding, 5 rewinding, 6 buffering,
+// 8 connecting, 9/10/11 skipping. 2 is paused; 0, 1 and 7 (none, stopped, error) are not playing.
+const PLAYING_STATES = new Set([3, 4, 5, 6, 8, 9, 10, 11]);
+const PAUSED_STATE = 2;
+
+interface Session {
+  app: string;
+  active: boolean | null;
+  state: number | null;
+}
+
+/** One report, from SESSIONS_MARK up to END_MARK, into a snapshot. */
+export function parsePlaybackReport(report: string): PlaybackSnapshot {
+  const audioAt = report.indexOf(AUDIO_MARK);
+  const sessionsPart = audioAt >= 0 ? report.slice(0, audioAt) : report;
+  const audioPart = audioAt >= 0 ? report.slice(audioAt + AUDIO_MARK.length) : "";
+
+  const sessions: Session[] = [];
+  for (const line of sessionsPart.split("\n")) {
+    const pkg = /^\s*package=(\S+)/.exec(line);
+    if (pkg) {
+      sessions.push({ app: pkg[1], active: null, state: null });
+      continue;
+    }
+    const current = sessions[sessions.length - 1];
+    if (!current) continue;
+    const active = /^\s*active=(true|false)/.exec(line);
+    if (active) current.active = active[1] === "true";
+    const state = /state=PlaybackState \{state=(\d+)/.exec(line);
+    if (state) current.state = Number(state[1]);
+  }
+
+  // An inactive session is one the app has let go of; its state can be stale.
+  const live = sessions.filter((s) => s.active !== false);
+  const playing = live.find((s) => s.state !== null && PLAYING_STATES.has(s.state));
+  if (playing) return { state: "playing", app: playing.app };
+  const paused = live.find((s) => s.state === PAUSED_STATE);
+  if (paused) return { state: "paused", app: paused.app };
+
+  // Apps without a media session: a media player that is running.
+  const mediaAudio = audioPart
+    .split("\n")
+    .some((line) => /\bID:\d+ .*state:started/.test(line) && /usage=USAGE_MEDIA\b/.test(line));
+  if (mediaAudio) return { state: "playing", app: null };
+  return { state: "stopped", app: null };
+}
+
+/** Collects streamed output and hands out every complete report. */
+export class ReportSplitter {
+  private buffer = "";
+
+  push(text: string): string[] {
+    this.buffer += text;
+    const reports: string[] = [];
+    let end = this.buffer.indexOf(END_MARK);
+    while (end >= 0) {
+      const chunk = this.buffer.slice(0, end);
+      this.buffer = this.buffer.slice(end + END_MARK.length);
+      const start = chunk.lastIndexOf(SESSIONS_MARK);
+      if (start >= 0) reports.push(chunk.slice(start + SESSIONS_MARK.length));
+      end = this.buffer.indexOf(END_MARK);
+    }
+    // A report is a few hundred bytes; anything this long without an end mark is not ours.
+    if (this.buffer.length > 64 * 1024) this.buffer = "";
+    return reports;
+  }
+}
+
+export function sameSnapshot(a: PlaybackSnapshot | null, b: PlaybackSnapshot | null): boolean {
+  return a?.state === b?.state && a?.app === b?.app;
+}
+
+export interface PlaybackWatcherOptions {
+  host: string;
+  key: AdbKey;
+  /** Called with every change, and with the first report after (re)connecting. */
+  onSnapshot: (snapshot: PlaybackSnapshot) => void;
+  /** Called when the shell ends; the watcher retries by itself after retryInMs. */
+  onError: (error: AdbError, retryInMs: number) => void;
+  /** Called when a connection delivers its first report. */
+  onConnected?: () => void;
+  shell?: (options: AdbShellOptions) => Promise<string>;
+  /** Silence after which the connection counts as dead. */
+  silenceTimeoutMs?: number;
+  retryMs?: number;
+  /** For errors that need the user (debugging off, key not accepted). */
+  slowRetryMs?: number;
+}
+
+const SLOW_RETRY_CODES = new Set(["refused", "rejected", "tls"]);
+
+/** Keeps the playback shell running until stop(), reconnecting as needed. */
+export class PlaybackWatcher {
+  private controller?: AbortController;
+  private retryTimer?: NodeJS.Timeout;
+  private running = false;
+  private last: PlaybackSnapshot | null = null;
+
+  constructor(private readonly options: PlaybackWatcherOptions) {}
+
+  get isRunning(): boolean {
+    return this.running;
+  }
+
+  start(): void {
+    if (this.running) return;
+    this.running = true;
+    this.connect();
+  }
+
+  stop(): void {
+    this.running = false;
+    if (this.retryTimer) clearTimeout(this.retryTimer);
+    this.retryTimer = undefined;
+    this.controller?.abort();
+    this.controller = undefined;
+    this.last = null;
+  }
+
+  private connect(): void {
+    if (!this.running) return;
+    const controller = new AbortController();
+    this.controller = controller;
+    const splitter = new ReportSplitter();
+    let connected = false;
+    this.last = null;
+    const shell = this.options.shell ?? adbShell;
+    shell({
+      host: this.options.host,
+      key: this.options.key,
+      command: playbackWatchCommand(),
+      askToTrust: false,
+      timeoutMs: this.options.silenceTimeoutMs ?? 8_000,
+      signal: controller.signal,
+      onOutput: (text) => {
+        for (const report of splitter.push(text)) {
+          if (!connected) {
+            connected = true;
+            this.options.onConnected?.();
+          }
+          const snapshot = parsePlaybackReport(report);
+          if (sameSnapshot(snapshot, this.last)) continue;
+          this.last = snapshot;
+          this.options.onSnapshot(snapshot);
+        }
+      },
+    })
+      .then(() => new AdbError("closed", "The TV ended the playback shell."))
+      .catch((err: unknown) => (err instanceof AdbError ? err : new AdbError("protocol", (err as Error).message)))
+      .then((error) => {
+        if (!this.running || controller.signal.aborted) return;
+        const retryInMs = SLOW_RETRY_CODES.has(error.code)
+          ? this.options.slowRetryMs ?? 60_000
+          : this.options.retryMs ?? 3_000;
+        this.options.onError(error, retryInMs);
+        this.retryTimer = setTimeout(() => this.connect(), retryInMs);
+      });
+  }
+}

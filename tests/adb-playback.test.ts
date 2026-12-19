@@ -1,0 +1,201 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+import { AdbError, AdbShellOptions, generateAdbKey } from "../drivers/philips-jointspace/adb-client";
+import {
+  parsePlaybackReport,
+  PlaybackSnapshot,
+  PlaybackWatcher,
+  playbackWatchCommand,
+  ReportSplitter,
+} from "../drivers/philips-jointspace/adb-playback";
+
+const key = generateAdbKey("homey-test");
+
+// What the grep in playbackWatchCommand leaves of `dumpsys media_session` (Android 9).
+const netflixSession = (state: number, active = true) => `
+      package=com.netflix.ninja
+      active=${active}
+      state=PlaybackState {state=${state}, position=754000, buffered position=0, speed=1.0, updated=81234567, actions=3669711, custom actions=[], active item id=-1, error=null}
+`;
+const youtubeAudio =
+  "  ID:47 -- type:android.media.AudioTrack -- u/pid:10093/5120 -- state:started -- attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_MOVIE flags=0x0 tags= bundle=null -- session:121";
+const clickAudio =
+  "  ID:12 -- type:android.media.SoundPool -- u/pid:1000/1288 -- state:started -- attr:AudioAttributes: usage=USAGE_ASSISTANCE_SONIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x0 tags= bundle=null";
+
+function report(sessions: string, audio = ""): string {
+  return `\n${sessions}@@AUDIO\n${audio}\n`;
+}
+
+test("a playing media session is playing, with its app", () => {
+  assert.deepEqual(parsePlaybackReport(report(netflixSession(3))), { state: "playing", app: "com.netflix.ninja" });
+});
+
+test("buffering and seeking count as playing", () => {
+  for (const state of [4, 5, 6, 8, 10]) {
+    assert.equal(parsePlaybackReport(report(netflixSession(state))).state, "playing", `state=${state}`);
+  }
+});
+
+test("a paused session is paused", () => {
+  assert.deepEqual(parsePlaybackReport(report(netflixSession(2))), { state: "paused", app: "com.netflix.ninja" });
+});
+
+test("stopped, none and error sessions are not playing", () => {
+  for (const state of [0, 1, 7]) {
+    assert.deepEqual(parsePlaybackReport(report(netflixSession(state))), { state: "stopped", app: null }, `state=${state}`);
+  }
+});
+
+test("an inactive session's stale playing state is ignored", () => {
+  assert.equal(parsePlaybackReport(report(netflixSession(3, false))).state, "stopped");
+});
+
+test("playing beats paused across sessions", () => {
+  const sessions = `
+      package=com.disney.disneyplus
+      active=true
+      state=PlaybackState {state=2, position=0}
+      package=com.viaplay.android
+      active=true
+      state=PlaybackState {state=3, position=10}
+`;
+  assert.deepEqual(parsePlaybackReport(report(sessions)), { state: "playing", app: "com.viaplay.android" });
+});
+
+test("a session without a state line doesn't borrow the next one's", () => {
+  const sessions = `
+      package=com.google.android.katniss
+      active=true
+      package=com.netflix.ninja
+      active=true
+      state=PlaybackState {state=3, position=1}
+`;
+  assert.deepEqual(parsePlaybackReport(report(sessions)), { state: "playing", app: "com.netflix.ninja" });
+});
+
+test("media audio without a session counts as playing", () => {
+  assert.deepEqual(parsePlaybackReport(report("", youtubeAudio)), { state: "playing", app: null });
+});
+
+test("UI sounds and event log lines don't count as playing", () => {
+  const eventLog = "12-19 20:01:02:345 player piid:47 state:started usage=USAGE_MEDIA";
+  assert.deepEqual(parsePlaybackReport(report("", `${clickAudio}\n${eventLog}`)), { state: "stopped", app: null });
+});
+
+test("a paused session wins over running audio", () => {
+  assert.equal(parsePlaybackReport(report(netflixSession(2), youtubeAudio)).state, "paused");
+});
+
+test("nothing at all is stopped", () => {
+  assert.deepEqual(parsePlaybackReport(report("")), { state: "stopped", app: null });
+});
+
+test("the command loops, reports both dumps and keeps the event log out", () => {
+  const command = playbackWatchCommand(1);
+  assert.match(command, /^while :; do .* done$/);
+  assert.match(command, /dumpsys media_session/);
+  assert.match(command, /dumpsys audio 2>\/dev\/null \| grep -E 'ID:\[0-9\]\+ \.\*state:started'/);
+  assert.match(command, /sleep 1;/);
+});
+
+test("the splitter joins reports cut across chunks and drops partial leading output", () => {
+  const splitter = new ReportSplitter();
+  const full = `half a report@@END\n@@SESSIONS${netflixSession(3)}@@AUDIO\n@@END\n@@SESSIONS\n@@AUDIO\n@@END\n`;
+  const out: string[] = [];
+  for (let i = 0; i < full.length; i += 7) out.push(...splitter.push(full.slice(i, i + 7)));
+  assert.equal(out.length, 2);
+  assert.equal(parsePlaybackReport(out[0]).state, "playing");
+  assert.equal(parsePlaybackReport(out[1]).state, "stopped");
+});
+
+/** A shell that hands its options to the test, which plays the TV. */
+function fakeShell() {
+  const calls: Array<{ options: AdbShellOptions; resolve: (v: string) => void; reject: (e: Error) => void }> = [];
+  const shell = (options: AdbShellOptions) =>
+    new Promise<string>((resolve, reject) => {
+      calls.push({ options, resolve, reject });
+      options.signal?.addEventListener("abort", () => reject(new AdbError("closed", "Stopped.")));
+    });
+  return { shell, calls };
+}
+
+const emit = (options: AdbShellOptions, sessions: string) =>
+  options.onOutput?.(`@@SESSIONS${sessions}@@AUDIO\n@@END\n`);
+
+const tick = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+
+test("the watcher reports changes only, without asking the TV to trust it", async () => {
+  const { shell, calls } = fakeShell();
+  const snapshots: PlaybackSnapshot[] = [];
+  let connected = 0;
+  const watcher = new PlaybackWatcher({
+    host: "tv",
+    key,
+    shell,
+    onSnapshot: (s) => snapshots.push(s),
+    onError: () => assert.fail("no error expected"),
+    onConnected: () => connected++,
+  });
+  watcher.start();
+  assert.equal(calls.length, 1);
+  const { options } = calls[0];
+  assert.equal(options.askToTrust, false);
+  assert.ok(options.onOutput);
+  emit(options, "");
+  emit(options, "");
+  emit(options, netflixSession(3));
+  emit(options, netflixSession(3));
+  emit(options, netflixSession(2));
+  assert.deepEqual(
+    snapshots.map((s) => s.state),
+    ["stopped", "playing", "paused"],
+  );
+  assert.equal(connected, 1);
+  watcher.stop();
+  await tick();
+  assert.equal(calls.length, 1, "stop() must not reconnect");
+});
+
+test("the watcher reconnects quickly after a dropped shell and reports the state again", async () => {
+  const { shell, calls } = fakeShell();
+  const snapshots: string[] = [];
+  const errors: Array<[string, number]> = [];
+  const watcher = new PlaybackWatcher({
+    host: "tv",
+    key,
+    shell,
+    retryMs: 5,
+    onSnapshot: (s) => snapshots.push(s.state),
+    onError: (e, retry) => errors.push([e.code, retry]),
+  });
+  watcher.start();
+  emit(calls[0].options, netflixSession(3));
+  calls[0].reject(new AdbError("timeout", "The TV stopped sending the command's output."));
+  await tick(20);
+  assert.deepEqual(errors, [["timeout", 5]]);
+  assert.equal(calls.length, 2);
+  emit(calls[1].options, netflixSession(3));
+  assert.deepEqual(snapshots, ["playing", "playing"]);
+  watcher.stop();
+});
+
+test("the watcher waits longer when the TV refuses or doesn't trust Homey", async () => {
+  const { shell, calls } = fakeShell();
+  const errors: Array<[string, number]> = [];
+  const watcher = new PlaybackWatcher({
+    host: "tv",
+    key,
+    shell,
+    retryMs: 5,
+    slowRetryMs: 60_000,
+    onSnapshot: () => undefined,
+    onError: (e, retry) => errors.push([e.code, retry]),
+  });
+  watcher.start();
+  calls[0].reject(new AdbError("rejected", "The TV doesn't know this key yet."));
+  await tick(20);
+  assert.deepEqual(errors, [["rejected", 60_000]]);
+  assert.equal(calls.length, 1);
+  watcher.stop();
+});
