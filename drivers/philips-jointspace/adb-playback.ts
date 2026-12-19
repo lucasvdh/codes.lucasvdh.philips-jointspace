@@ -18,7 +18,18 @@ export interface PlaybackSnapshot {
 
 const SESSIONS_MARK = "@@SESSIONS";
 const AUDIO_MARK = "@@AUDIO";
+const TOP_MARK = "@@TOP";
 const END_MARK = "@@END";
+
+/**
+ * Home screens. Their featured row plays trailers by itself; with the home screen in front nobody is
+ * watching anything, so that doesn't count as playing.
+ */
+const LAUNCHER_PACKAGES = new Set([
+  "com.google.android.tvlauncher",
+  "com.google.android.apps.tv.launcherx",
+  "com.google.android.leanbacklauncher",
+]);
 
 /** Seconds between two reports. */
 export const PLAYBACK_REPORT_INTERVAL_S = 1;
@@ -38,6 +49,8 @@ export function playbackWatchCommand(intervalS = PLAYBACK_REPORT_INTERVAL_S): st
     "dumpsys media_session 2>/dev/null | grep -E 'ownerUid=|package=|active=|state=PlaybackState';",
     `echo ${AUDIO_MARK};`,
     "dumpsys audio 2>/dev/null | grep -E '(ID:[0-9]+ |AudioPlaybackConfiguration piid:[0-9]+ ).*state:started';",
+    `echo ${TOP_MARK};`,
+    "dumpsys activity activities 2>/dev/null | grep -m1 mResumedActivity;",
     `echo ${END_MARK};`,
     `sleep ${intervalS};`,
     "done",
@@ -60,7 +73,11 @@ interface Session {
 export function parsePlaybackReport(report: string): PlaybackSnapshot {
   const audioAt = report.indexOf(AUDIO_MARK);
   const sessionsPart = audioAt >= 0 ? report.slice(0, audioAt) : report;
-  const audioPart = audioAt >= 0 ? report.slice(audioAt + AUDIO_MARK.length) : "";
+  const topAt = report.indexOf(TOP_MARK);
+  const audioPart = audioAt >= 0 ? report.slice(audioAt + AUDIO_MARK.length, topAt > audioAt ? topAt : undefined) : "";
+  if (topAt >= 0 && LAUNCHER_PACKAGES.has(foregroundApp(report.slice(topAt + TOP_MARK.length)) ?? "")) {
+    return { state: "stopped", app: null };
+  }
 
   const sessions: Session[] = [];
   // "ownerPid=1, ownerUid=10125, userId=0" comes just before the session's "package=".
@@ -104,6 +121,11 @@ export function parsePlaybackReport(report: string): PlaybackSnapshot {
   });
   if (mediaAudio) return { state: "playing", app: null };
   return { state: "stopped", app: null };
+}
+
+/** "mResumedActivity: ActivityRecord{621aa63 u0 com.netflix.ninja/.MainActivity t4000}" → "com.netflix.ninja". */
+function foregroundApp(text: string): string | null {
+  return /mResumedActivity: ActivityRecord\{\S+ u\d+ ([^\s/]+)\//.exec(text)?.[1] ?? null;
 }
 
 /** Collects streamed output and hands out every complete report. */

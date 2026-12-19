@@ -131,11 +131,31 @@ test("nothing at all is stopped", () => {
   assert.deepEqual(parsePlaybackReport(report("")), { state: "stopped", app: null });
 });
 
+// What `dumpsys activity activities | grep -m1 mResumedActivity` gives on the 55OLED804.
+const top = (pkg: string, activity = ".MainActivity") => `@@TOP\n    mResumedActivity: ActivityRecord{621aa63 u0 ${pkg}/${activity} t4000}\n`;
+
+test("a trailer on the home screen doesn't count as playing", () => {
+  const home = top("com.google.android.tvlauncher");
+  assert.deepEqual(parsePlaybackReport(report(netflixSession(3)) + home), { state: "stopped", app: null });
+  assert.deepEqual(parsePlaybackReport(report("", youtubeAudio) + home), { state: "stopped", app: null });
+});
+
+test("playback with an app in front still counts, and the audio part ends at the foreground line", () => {
+  assert.deepEqual(parsePlaybackReport(report(netflixSession(3)) + top("com.netflix.ninja")), { state: "playing", app: "com.netflix.ninja" });
+  assert.deepEqual(parsePlaybackReport(report("", clickAudio) + top("com.netflix.ninja")), { state: "stopped", app: null });
+  assert.deepEqual(parsePlaybackReport(report("", youtubeAudio) + top("nl.kpn.itv", ".ui.PlayerActivity")), { state: "playing", app: null });
+});
+
+test("a report without the foreground line is read as before", () => {
+  assert.deepEqual(parsePlaybackReport(report(netflixSession(2))), { state: "paused", app: "com.netflix.ninja" });
+});
+
 test("the command loops, reports both dumps and keeps the event log out", () => {
   const command = playbackWatchCommand(1);
   assert.match(command, /^while :; do .* done$/);
   assert.match(command, /dumpsys media_session 2>\/dev\/null \| grep -E 'ownerUid=\|package=/);
   assert.match(command, /dumpsys audio 2>\/dev\/null \| grep -E '\(ID:\[0-9\]\+ \|AudioPlaybackConfiguration piid:\[0-9\]\+ \)\.\*state:started'/);
+  assert.match(command, /echo @@TOP; dumpsys activity activities 2>\/dev\/null \| grep -m1 mResumedActivity; echo @@END;/);
   assert.match(command, /sleep 1;/);
 });
 
