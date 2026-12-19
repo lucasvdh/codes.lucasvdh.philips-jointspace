@@ -78,8 +78,21 @@ test("media audio without a session counts as playing", () => {
   assert.deepEqual(parsePlaybackReport(report("", youtubeAudio)), { state: "playing", app: null });
 });
 
+// Philips 55OLED804 with KPN live TV (newer Android format); KPN has no media session.
+const kpnPlayer = (state: string) =>
+  `  AudioPlaybackConfiguration piid:135 deviceId:2 type:android.media.AudioTrack u/pid:10127/13338 state:${state} attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_UNKNOWN flags=0xA00 tags= bundle=null sessionId:129`;
+
+test("a started media player in the newer AudioPlaybackConfiguration format counts as playing", () => {
+  assert.deepEqual(parsePlaybackReport(report("", kpnPlayer("started"))), { state: "playing", app: null });
+});
+
+test("a paused or idle player in the newer format doesn't count", () => {
+  assert.equal(parsePlaybackReport(report("", kpnPlayer("paused"))).state, "stopped");
+  assert.equal(parsePlaybackReport(report("", kpnPlayer("idle"))).state, "stopped");
+});
+
 test("UI sounds and event log lines don't count as playing", () => {
-  const eventLog = "12-19 20:01:02:345 player piid:47 state:started usage=USAGE_MEDIA";
+  const eventLog = "12-19 14:00:25:937 player piid:135 state:started DeviceId:0 usage=USAGE_MEDIA";
   assert.deepEqual(parsePlaybackReport(report("", `${clickAudio}\n${eventLog}`)), { state: "stopped", app: null });
 });
 
@@ -95,7 +108,7 @@ test("the command loops, reports both dumps and keeps the event log out", () => 
   const command = playbackWatchCommand(1);
   assert.match(command, /^while :; do .* done$/);
   assert.match(command, /dumpsys media_session/);
-  assert.match(command, /dumpsys audio 2>\/dev\/null \| grep -E 'ID:\[0-9\]\+ \.\*state:started'/);
+  assert.match(command, /dumpsys audio 2>\/dev\/null \| grep -E '\(ID:\[0-9\]\+ \|AudioPlaybackConfiguration piid:\[0-9\]\+ \)\.\*state:started'/);
   assert.match(command, /sleep 1;/);
 });
 

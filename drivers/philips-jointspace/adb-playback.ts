@@ -26,9 +26,10 @@ export const PLAYBACK_REPORT_INTERVAL_S = 1;
 /**
  * The shell loop. grep keeps each report to a few lines:
  * - media_session: per session "package=", "active=" and "state=PlaybackState {state=N, ...}".
- * - audio: the current players ("ID:31 -- type:... -- state:started -- attr:AudioAttributes: usage=USAGE_MEDIA ..."),
- *   for apps that play without a media session. The event log in the same dump
- *   ("player piid:31 state:started") has no "ID:" and is left out.
+ * - audio: the current players, for apps that play without a media session (KPN). Android 9-10 print
+ *   "ID:31 -- type:... -- state:started -- attr:AudioAttributes: usage=USAGE_MEDIA ...", newer versions
+ *   "AudioPlaybackConfiguration piid:135 deviceId:2 type:... state:started attr:AudioAttributes: usage=USAGE_MEDIA ...".
+ *   The event log in the same dump ("player piid:135 state:started") matches neither and is left out.
  */
 export function playbackWatchCommand(intervalS = PLAYBACK_REPORT_INTERVAL_S): string {
   return [
@@ -36,7 +37,7 @@ export function playbackWatchCommand(intervalS = PLAYBACK_REPORT_INTERVAL_S): st
     `echo ${SESSIONS_MARK};`,
     "dumpsys media_session 2>/dev/null | grep -E 'package=|active=|state=PlaybackState';",
     `echo ${AUDIO_MARK};`,
-    "dumpsys audio 2>/dev/null | grep -E 'ID:[0-9]+ .*state:started';",
+    "dumpsys audio 2>/dev/null | grep -E '(ID:[0-9]+ |AudioPlaybackConfiguration piid:[0-9]+ ).*state:started';",
     `echo ${END_MARK};`,
     `sleep ${intervalS};`,
     "done",
@@ -85,7 +86,7 @@ export function parsePlaybackReport(report: string): PlaybackSnapshot {
   // Apps without a media session: a media player that is running.
   const mediaAudio = audioPart
     .split("\n")
-    .some((line) => /\bID:\d+ .*state:started/.test(line) && /usage=USAGE_MEDIA\b/.test(line));
+    .some((line) => /(\bID:\d+ |AudioPlaybackConfiguration piid:\d+ ).*state:started/.test(line) && /usage=USAGE_MEDIA\b/.test(line));
   if (mediaAudio) return { state: "playing", app: null };
   return { state: "stopped", app: null };
 }
