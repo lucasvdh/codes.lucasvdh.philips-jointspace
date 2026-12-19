@@ -796,7 +796,8 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
       }
       // A TV in standby has its screen off, but doesn't always say so on /screenstate.
       if (!on) this.handleScreenStateChange(source, { screenstate: "Off" });
-      this.updatePlaybackWatcher();
+      // Pass the new state: the setCapabilityValue above isn't awaited, so getCapabilityValue still has the old one.
+      this.updatePlaybackWatcher(on);
     }
   }
 
@@ -1339,12 +1340,16 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     }
   }
 
-  /** The ADB shell runs only while the TV is on: an off TV has nothing to play and may not answer ADB. */
-  private updatePlaybackWatcher(): void {
+  /**
+   * The ADB shell runs only while the TV is on: an off TV has nothing to play and may not answer ADB.
+   * powerOn: the power state when the caller knows it better than the onoff capability does.
+   */
+  private updatePlaybackWatcher(powerOn?: boolean): void {
+    const on = powerOn ?? this.getCapabilityValue("onoff") === true;
     const shouldRun =
       this.playbackWanted() &&
       this.hasCapability(CAPABILITY_PLAYBACK_STATE) &&
-      this.getCapabilityValue("onoff") === true &&
+      on &&
       !!this.deviceSettings.ipAddress;
     if (shouldRun) {
       if (this.playbackWatcher?.isRunning) return;
@@ -1378,7 +1383,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     if (this.playbackWatcher) {
       this.stopPlaybackWatcher();
       // TV off: nothing plays. Otherwise (setting off, no address) the state is unknown.
-      this.setPlaybackState(this.getCapabilityValue("onoff") === false ? "stopped" : null, null);
+      this.setPlaybackState(on ? null : "stopped", null);
     }
   }
 
