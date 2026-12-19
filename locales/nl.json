@@ -40,7 +40,8 @@
     "https_unavailable_for_pair": "Uw tv vereist koppelen via HTTPS, maar de HTTPS-service reageert niet. Dit is een bekend probleem op bepaalde Philips firmwares. Trek de stekker er 30 seconden uit, sluit de tv weer aan en probeer het opnieuw.",
     "pairing_rejected": "De TV heeft het koppelverzoek geweigerd (__reason__). Probeer het opnieuw. Blijft dit gebeuren, haal dan de stroom van de TV en maak een issue aan met deze melding.",
     "source_switch_unsupported": "Deze TV staat niet toe om via de API naar __source__ te schakelen.",
-    "input_adb_failed": "Schakelen via ADB lukte niet: __error__. Controleer of USB-foutopsporing nog aan staat en of de tv Homey vertrouwt (Ingangen scannen)."
+    "input_adb_failed": "Schakelen via ADB lukte niet: __error__. Controleer of USB-foutopsporing nog aan staat en of de tv Homey vertrouwt (Ingangen scannen).",
+    "playback_android_only": "Lukt alleen op Android-tv's: deze tv heeft geen ADB."
   },
   "warning": {
     "tv_not_responding": "De TV reageert niet. Dit is normaal als de TV uit staat of in stand-by is."

@@ -1,0 +1,79 @@
+{
+  "type": "enum",
+  "title": {
+    "en": "Playback",
+    "nl": "Afspelen",
+    "de": "Wiedergabe",
+    "fr": "Lecture",
+    "it": "Riproduzione",
+    "sv": "Uppspelning",
+    "no": "Avspilling",
+    "es": "Reproducción",
+    "da": "Afspilning",
+    "pl": "Odtwarzanie"
+  },
+  "desc": {
+    "en": "Whether an app on the TV plays something, read over ADB. Android TVs with network debugging on.",
+    "nl": "Of een app op de tv iets afspeelt, uitgelezen via ADB. Android-tv's met netwerk-debugging aan.",
+    "de": "Ob eine App auf dem Fernseher etwas wiedergibt, über ADB gelesen. Android-Fernseher mit Netzwerk-Debugging.",
+    "fr": "Indique si une application du téléviseur lit quelque chose, lu via ADB. Téléviseurs Android avec le débogage réseau activé.",
+    "it": "Indica se un'app sul televisore sta riproducendo qualcosa, letto tramite ADB. Televisori Android con debug di rete attivo.",
+    "sv": "Om en app på TV:n spelar något, läst via ADB. Android-TV med nätverksfelsökning på.",
+    "no": "Om en app på TV-en spiller noe, lest via ADB. Android-TV-er med nettverksfeilsøking på.",
+    "es": "Si una aplicación del televisor reproduce algo, leído por ADB. Televisores Android con la depuración de red activada.",
+    "da": "Om en app på tv'et afspiller noget, læst via ADB. Android-tv'er med netværksfejlfinding slået til.",
+    "pl": "Czy aplikacja na telewizorze coś odtwarza, odczytane przez ADB. Telewizory z Androidem z włączonym debugowaniem sieciowym."
+  },
+  "getable": true,
+  "setable": false,
+  "uiComponent": "sensor",
+  "insights": true,
+  "icon": "assets/capabilities/play_pause.svg",
+  "values": [
+    {
+      "id": "playing",
+      "title": {
+        "en": "Playing",
+        "nl": "Speelt af",
+        "de": "Wiedergabe",
+        "fr": "Lecture",
+        "it": "In riproduzione",
+        "sv": "Spelar",
+        "no": "Spiller",
+        "es": "Reproduciendo",
+        "da": "Afspiller",
+        "pl": "Odtwarzanie"
+      }
+    },
+    {
+      "id": "paused",
+      "title": {
+        "en": "Paused",
+        "nl": "Gepauzeerd",
+        "de": "Pausiert",
+        "fr": "En pause",
+        "it": "In pausa",
+        "sv": "Pausad",
+        "no": "Pauset",
+        "es": "En pausa",
+        "da": "På pause",
+        "pl": "Wstrzymano"
+      }
+    },
+    {
+      "id": "stopped",
+      "title": {
+        "en": "Nothing playing",
+        "nl": "Speelt niets af",
+        "de": "Keine Wiedergabe",
+        "fr": "Aucune lecture",
+        "it": "Nessuna riproduzione",
+        "sv": "Inget spelas",
+        "no": "Ingenting spilles",
+        "es": "Nada en reproducción",
+        "da": "Intet afspilles",
+        "pl": "Nic nie jest odtwarzane"
+      }
+    }
+  ]
+}

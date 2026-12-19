@@ -70,6 +70,7 @@ interface DeviceSettings {
   port?: number;
   volumeMax?: number;
   volumeMin?: number;
+  adbPlayback?: boolean;
 }
 
 interface SimplifiedApplication {
@@ -94,6 +95,7 @@ interface PhilipsTvDriverLike {
   triggerSpecificApplicationOpenedTrigger(device: Homey.Device, state: { id: string; name: string }): Promise<unknown>;
   triggerScreenChangedTrigger(device: Homey.Device, args: { enabled: boolean }): Promise<unknown>;
   triggerWatchModeChangedTrigger(device: Homey.Device, args: { mode: string }): Promise<unknown>;
+  triggerPlaybackStateChangedTrigger(device: Homey.Device, tokens: { app: string }, state: { state: string }): Promise<unknown>;
   triggerCurrentSourceChangedTrigger(device: Homey.Device, args: { source: string }): Promise<unknown>;
   triggerAmbiHueChangedTrigger(device: Homey.Device, args: { enabled: boolean }): Promise<unknown>;
   triggerAmbilightChangedTrigger(device: Homey.Device, args: { enabled: boolean }): Promise<unknown>;
@@ -177,6 +179,7 @@ const CAPABILITY_CURRENT_SOURCE = "current_source";
 const CAPABILITY_WATCH_MODE = "watch_mode";
 const CAPABILITY_PICTURE_STYLE = "picture_style";
 const CAPABILITY_AMBILIGHT_MODE = "ambilight_mode";
+const CAPABILITY_PLAYBACK_STATE = "playback_state";
 const SLIDER_CAPABILITIES = ["ambilight_brightness", "ambilight_saturation"] as const;
 
 // Listeners for capabilities that come and go with the TV's features.
@@ -191,6 +194,9 @@ const FEATURE_LISTENERS: Record<string, (device: PhilipsTvDevice, value: unknown
 class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
   private api!: JointspaceApi;
   private poller?: StatePoller;
+  private playbackWatcher?: import("./adb-playback").PlaybackWatcher;
+  // Last ADB error code reported, so a TV that stays unreachable logs once.
+  private playbackErrorCode: string | null = null;
   private applications: SimplifiedApplication[] | null = null;
   // Icons fetched in background after the first getApplications() - each
   // value is a data URI ready for Homey's autocomplete `image` field.
@@ -287,9 +293,11 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     await this.applyWatchModeCapability();
     await this.applyFeatureCapabilities();
     await this.applyMenuCapabilities();
+    await this.applyPlaybackCapability();
 
     this.scheduleSystemReprobe();
     this.startPoller();
+    this.updatePlaybackWatcher();
     this.log("Initialised");
   }
 
@@ -318,6 +326,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
 
   private teardown(): void {
     this.poller?.stop();
+    this.stopPlaybackWatcher();
     if (this.initOffFallback) this.homey.clearTimeout(this.initOffFallback);
     if (this.systemReprobeTimer) this.homey.clearTimeout(this.systemReprobeTimer);
     this.wakeGeneration++;
@@ -345,6 +354,15 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
       // Without this, a wrong transport sits broken until the hourly probe.
       void this.refreshSystemMetadata();
     }
+    if (changedKeys.includes("adbPlayback") || changedKeys.includes("ipAddress")) {
+      if (newSettings.adbPlayback === true && !this.isAndroidTv()) {
+        throw new Error(this.homey.__("error.playback_android_only"));
+      }
+      // A new address needs a new connection.
+      this.stopPlaybackWatcher();
+      await this.applyPlaybackCapability();
+      this.updatePlaybackWatcher();
+    }
   }
 
   /** Called by the driver after a Repair: setSettings/setStoreValue from the driver don't reach onSettings. */
@@ -360,7 +378,10 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     await this.applyWatchModeCapability();
     await this.applyFeatureCapabilities();
     await this.applyMenuCapabilities();
+    await this.applyPlaybackCapability();
     this.startPoller();
+    this.stopPlaybackWatcher();
+    this.updatePlaybackWatcher();
   }
 
   // --- public surface used by app.ts flow listeners ----------------------
@@ -773,6 +794,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
       if (!on && this.getCapabilityValue("current_application") !== null) {
         this.setCapabilityValue("current_application", null).catch(this.error.bind(this));
       }
+      this.updatePlaybackWatcher();
     }
   }
 
@@ -1293,6 +1315,85 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
         await this.setStoreValue(STORE_CONTEXT_SUPPORTED, false);
       }
     }
+  }
+
+  // --- playback state over ADB -------------------------------------------
+
+  private playbackWanted(): boolean {
+    return this.deviceSettings.adbPlayback === true && this.isAndroidTv();
+  }
+
+  private async applyPlaybackCapability(): Promise<void> {
+    const wanted = this.playbackWanted();
+    const present = this.hasCapability(CAPABILITY_PLAYBACK_STATE);
+    if (wanted && !present) {
+      await this.addCapability(CAPABILITY_PLAYBACK_STATE).catch((err: Error) =>
+        this.error(`addCapability(${CAPABILITY_PLAYBACK_STATE}) failed:`, err),
+      );
+    } else if (!wanted && present) {
+      await this.removeCapability(CAPABILITY_PLAYBACK_STATE).catch((err: Error) =>
+        this.error(`removeCapability(${CAPABILITY_PLAYBACK_STATE}) failed:`, err),
+      );
+    }
+  }
+
+  /** The ADB shell runs only while the TV is on: an off TV has nothing to play and may not answer ADB. */
+  private updatePlaybackWatcher(): void {
+    const shouldRun =
+      this.playbackWanted() &&
+      this.hasCapability(CAPABILITY_PLAYBACK_STATE) &&
+      this.getCapabilityValue("onoff") === true &&
+      !!this.deviceSettings.ipAddress;
+    if (shouldRun) {
+      if (this.playbackWatcher?.isRunning) return;
+      const { PlaybackWatcher } = require("./adb-playback") as typeof import("./adb-playback");
+      const { loadOrCreateAdbKey } = require("./adb-client") as typeof import("./adb-client");
+      const { ADB_KEY_PATH, ADB_KEY_NAME } = require("./adb-switch") as typeof import("./adb-switch");
+      this.playbackErrorCode = null;
+      this.playbackWatcher = new PlaybackWatcher({
+        host: this.deviceSettings.ipAddress,
+        key: loadOrCreateAdbKey(ADB_KEY_PATH, ADB_KEY_NAME),
+        onConnected: () => {
+          if (this.playbackErrorCode !== null) this.logToReport("Playback: ADB connected again");
+          this.playbackErrorCode = null;
+        },
+        onSnapshot: (snapshot) => this.setPlaybackState(snapshot.state, snapshot.app),
+        onError: (error, retryInMs) => {
+          if (error.code !== this.playbackErrorCode) {
+            this.logToReport(`Playback: ADB ${error.code}: ${error.message} Retrying every ${retryInMs / 1000}s.`);
+            this.playbackErrorCode = error.code;
+          }
+          // Debugging off or key not accepted: the user has to act, so don't keep a stale state.
+          if (error.code === "refused" || error.code === "rejected" || error.code === "tls") {
+            this.setPlaybackState(null, null);
+          }
+        },
+      });
+      this.playbackWatcher.start();
+      this.log("Playback: watching over ADB");
+      return;
+    }
+    if (this.playbackWatcher) {
+      this.stopPlaybackWatcher();
+      // TV off: nothing plays. Otherwise (setting off, no address) the state is unknown.
+      this.setPlaybackState(this.getCapabilityValue("onoff") === false ? "stopped" : null, null);
+    }
+  }
+
+  private stopPlaybackWatcher(): void {
+    this.playbackWatcher?.stop();
+    this.playbackWatcher = undefined;
+  }
+
+  private setPlaybackState(state: "playing" | "paused" | "stopped" | null, app: string | null): void {
+    if (!this.hasCapability(CAPABILITY_PLAYBACK_STATE)) return;
+    if (this.getCapabilityValue(CAPABILITY_PLAYBACK_STATE) === state) return;
+    this.logToReport(`Playback -> ${state ?? "unknown"}${app ? ` (${app})` : ""}`);
+    this.setCapabilityValue(CAPABILITY_PLAYBACK_STATE, state).catch(this.error.bind(this));
+    if (state === null) return;
+    void this.driverApi()
+      .triggerPlaybackStateChangedTrigger(this, { app: app ?? "" }, { state })
+      .catch(this.error.bind(this));
   }
 
   private async applyWatchModeCapability(): Promise<void> {

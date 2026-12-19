@@ -210,6 +210,16 @@ class PhilipsTV extends Homey.App {
       .registerRunListener(async ({ mode }: { mode: string }, state: { mode: string }) => mode === state.mode);
 
     this.homey.flow
+      .getConditionCard("playback_state_is")
+      .registerRunListener(async ({ device, state }: { device: PhilipsTvDeviceLike; state: string }) =>
+        device.getCapabilityValue("playback_state") === state
+      );
+
+    this.homey.flow
+      .getDeviceTriggerCard("playback_state_changed")
+      .registerRunListener(async ({ state }: { state: string }, current: { state: string }) => state === current.state);
+
+    this.homey.flow
       .getConditionCard("current_application_is")
       .registerRunListener(
         async ({ device, app }: { device: PhilipsTvDeviceLike; app: ApplicationDescriptor }) => {

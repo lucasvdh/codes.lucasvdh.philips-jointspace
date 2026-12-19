@@ -85,6 +85,7 @@ class PhilipsTvDriver extends Homey.Driver {
   private screenChangedTrigger!: Homey.FlowCardTriggerDevice;
   private watchModeChangedTrigger!: Homey.FlowCardTriggerDevice;
   private currentSourceChangedTrigger!: Homey.FlowCardTriggerDevice;
+  private playbackStateChangedTrigger!: Homey.FlowCardTriggerDevice;
 
   async onInit(): Promise<void> {
     this.applicationOpenedTrigger = this.homey.flow.getDeviceTriggerCard("application_opened");
@@ -96,6 +97,7 @@ class PhilipsTvDriver extends Homey.Driver {
     this.screenChangedTrigger = this.homey.flow.getDeviceTriggerCard("screen_changed");
     this.watchModeChangedTrigger = this.homey.flow.getDeviceTriggerCard("watch_mode_changed");
     this.currentSourceChangedTrigger = this.homey.flow.getDeviceTriggerCard("current_source_changed");
+    this.playbackStateChangedTrigger = this.homey.flow.getDeviceTriggerCard("playback_state_changed");
     this.log("Philips Jointspace driver initialised");
   }
 
@@ -144,6 +146,11 @@ class PhilipsTvDriver extends Homey.Driver {
 
   triggerCurrentSourceChangedTrigger(device: Homey.Device, args: { source: string }): Promise<void> {
     return this.currentSourceChangedTrigger.trigger(device, args);
+  }
+
+  /** Tokens carry the app; the state goes to the run listener, which matches it to the card's dropdown. */
+  triggerPlaybackStateChangedTrigger(device: Homey.Device, tokens: { app: string }, state: { state: string }): Promise<void> {
+    return this.playbackStateChangedTrigger.trigger(device, tokens, state);
   }
 
   // --- pairing ----------------------------------------------------------
