@@ -25,7 +25,7 @@ export const PLAYBACK_REPORT_INTERVAL_S = 1;
 
 /**
  * The shell loop. grep keeps each report to a few lines:
- * - media_session: per session "package=", "active=" and "state=PlaybackState {state=N, ...}".
+ * - media_session: per session "ownerUid=", "package=", "active=" and "state=PlaybackState {state=N, ...}".
  * - audio: the current players, for apps that play without a media session (KPN). Android 9-10 print
  *   "ID:31 -- type:... -- state:started -- attr:AudioAttributes: usage=USAGE_MEDIA ...", newer versions
  *   "AudioPlaybackConfiguration piid:135 deviceId:2 type:... state:started attr:AudioAttributes: usage=USAGE_MEDIA ...".
@@ -35,7 +35,7 @@ export function playbackWatchCommand(intervalS = PLAYBACK_REPORT_INTERVAL_S): st
   return [
     "while :; do",
     `echo ${SESSIONS_MARK};`,
-    "dumpsys media_session 2>/dev/null | grep -E 'package=|active=|state=PlaybackState';",
+    "dumpsys media_session 2>/dev/null | grep -E 'ownerUid=|package=|active=|state=PlaybackState';",
     `echo ${AUDIO_MARK};`,
     "dumpsys audio 2>/dev/null | grep -E '(ID:[0-9]+ |AudioPlaybackConfiguration piid:[0-9]+ ).*state:started';",
     `echo ${END_MARK};`,
@@ -51,6 +51,7 @@ const PAUSED_STATE = 2;
 
 interface Session {
   app: string;
+  uid: number | null;
   active: boolean | null;
   state: number | null;
 }
@@ -62,10 +63,18 @@ export function parsePlaybackReport(report: string): PlaybackSnapshot {
   const audioPart = audioAt >= 0 ? report.slice(audioAt + AUDIO_MARK.length) : "";
 
   const sessions: Session[] = [];
+  // "ownerPid=1, ownerUid=10125, userId=0" comes just before the session's "package=".
+  let ownerUid: number | null = null;
   for (const line of sessionsPart.split("\n")) {
+    const owner = /ownerUid=(\d+)/.exec(line);
+    if (owner) {
+      ownerUid = Number(owner[1]);
+      continue;
+    }
     const pkg = /^\s*package=(\S+)/.exec(line);
     if (pkg) {
-      sessions.push({ app: pkg[1], active: null, state: null });
+      sessions.push({ app: pkg[1], uid: ownerUid, active: null, state: null });
+      ownerUid = null;
       continue;
     }
     const current = sessions[sessions.length - 1];
@@ -83,10 +92,16 @@ export function parsePlaybackReport(report: string): PlaybackSnapshot {
   const paused = live.find((s) => s.state === PAUSED_STATE);
   if (paused) return { state: "paused", app: paused.app };
 
-  // Apps without a media session: a media player that is running.
-  const mediaAudio = audioPart
-    .split("\n")
-    .some((line) => /(\bID:\d+ |AudioPlaybackConfiguration piid:\d+ ).*state:started/.test(line) && /usage=USAGE_MEDIA\b/.test(line));
+  // Apps without a media session (KPN): a media player that is running. An app whose live session
+  // reports a state has said it isn't playing (NPO Start keeps an audio player for its menu preview
+  // while its session says "none"), so its players don't count.
+  const reportingUids = new Set(live.filter((s) => s.state !== null && s.uid !== null).map((s) => s.uid));
+  const mediaAudio = audioPart.split("\n").some((line) => {
+    if (!/(\bID:\d+ |AudioPlaybackConfiguration piid:\d+ ).*state:started/.test(line)) return false;
+    if (!/usage=USAGE_MEDIA\b/.test(line)) return false;
+    const uid = /u\/pid:(\d+)\//.exec(line);
+    return !(uid && reportingUids.has(Number(uid[1])));
+  });
   if (mediaAudio) return { state: "playing", app: null };
   return { state: "stopped", app: null };
 }

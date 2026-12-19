@@ -91,6 +91,33 @@ test("a paused or idle player in the newer format doesn't count", () => {
   assert.equal(parsePlaybackReport(report("", kpnPlayer("idle"))).state, "stopped");
 });
 
+// NPO Start menu on the 55OLED804: the session says "none" while the menu preview has an audio player running.
+const npoSession = (state: number) => `
+      ownerPid=19461, ownerUid=10125, userId=0
+      package=nl.uitzendinggemist
+      active=true
+      state=PlaybackState {state=${state}, position=0, buffered position=0, speed=0.0, updated=28007502, actions=7339653, custom actions=[], active item id=0, error=null}
+`;
+const npoPlayer =
+  "  AudioPlaybackConfiguration piid:8895 deviceId:2 type:android.media.AudioTrack u/pid:10125/19461 state:started attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_MOVIE flags=0xA00 tags= bundle=null sessionId:8897";
+
+test("an app whose live session says it isn't playing doesn't count through its audio player", () => {
+  assert.deepEqual(parsePlaybackReport(report(npoSession(0), npoPlayer)), { state: "stopped", app: null });
+});
+
+test("that app's own session still says playing when it plays", () => {
+  assert.deepEqual(parsePlaybackReport(report(npoSession(3), npoPlayer)), { state: "playing", app: "nl.uitzendinggemist" });
+});
+
+test("another app's audio still counts next to a session that says none (KPN beside an idle NPO session)", () => {
+  assert.deepEqual(parsePlaybackReport(report(npoSession(0), kpnPlayer("started"))), { state: "playing", app: null });
+});
+
+test("an inactive session doesn't silence its app's audio", () => {
+  const inactive = npoSession(0).replace("active=true", "active=false");
+  assert.equal(parsePlaybackReport(report(inactive, npoPlayer)).state, "playing");
+});
+
 test("UI sounds and event log lines don't count as playing", () => {
   const eventLog = "12-19 14:00:25:937 player piid:135 state:started DeviceId:0 usage=USAGE_MEDIA";
   assert.deepEqual(parsePlaybackReport(report("", `${clickAudio}\n${eventLog}`)), { state: "stopped", app: null });
@@ -107,7 +134,7 @@ test("nothing at all is stopped", () => {
 test("the command loops, reports both dumps and keeps the event log out", () => {
   const command = playbackWatchCommand(1);
   assert.match(command, /^while :; do .* done$/);
-  assert.match(command, /dumpsys media_session/);
+  assert.match(command, /dumpsys media_session 2>\/dev\/null \| grep -E 'ownerUid=\|package=/);
   assert.match(command, /dumpsys audio 2>\/dev\/null \| grep -E '\(ID:\[0-9\]\+ \|AudioPlaybackConfiguration piid:\[0-9\]\+ \)\.\*state:started'/);
   assert.match(command, /sleep 1;/);
 });
