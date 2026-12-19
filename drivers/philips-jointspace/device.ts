@@ -268,6 +268,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     // off. Cleared by the first powerstate notification.
     this.initOffFallback = this.homey.setTimeout(() => {
       this.setCapabilityValue("onoff", false).catch(this.error.bind(this));
+      this.updatePlaybackWatcher(false);
     }, INIT_OFF_FALLBACK_MS);
 
     // Wait for the transport-verify to complete before constructing the
@@ -973,6 +974,8 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     if (this.getCapabilityValue("onoff")) {
       this.log("Poll failed; marking TV off:", error.message);
       this.setCapabilityValue("onoff", false).catch(this.error.bind(this));
+      // An unreachable TV has nothing to report over ADB either; don't keep retrying it.
+      this.updatePlaybackWatcher(false);
     }
     // Warn instead of setUnavailable(): a TV in standby stops answering too, and an
     // unavailable device can't receive onoff=true, which blocks Wake-on-LAN (#64).
