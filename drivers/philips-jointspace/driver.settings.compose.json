@@ -70,6 +70,27 @@
           "pl": "Minimalny poziom głośności"
         },
         "value": 0
+      },
+      {
+        "id": "volumePercentage",
+        "type": "checkbox",
+        "label": {
+          "en": "Volume as a percentage",
+          "nl": "Volume als percentage",
+          "de": "Lautstärke in Prozent",
+          "fr": "Volume en pourcentage",
+          "it": "Volume in percentuale",
+          "sv": "Volym i procent",
+          "no": "Volum i prosent",
+          "es": "Volumen en porcentaje",
+          "da": "Lydstyrke i procent",
+          "pl": "Głośność w procentach"
+        },
+        "hint": {
+          "en": "Needed for the volume slider in Google Home. Flows that use this TV's volume then work with percentages instead of the TV's own scale, so check them after changing this.",
+          "nl": "Nodig voor de volumeschuif in Google Home. Flows die het volume van deze tv gebruiken, werken dan met percentages in plaats van de eigen schaal van de tv. Controleer ze na het wijzigen."
+        },
+        "value": true
       }
     ]
   }

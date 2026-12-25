@@ -37,3 +37,37 @@ export function ambilightModeFromConfigPoll(opts: {
   if (opts.reported === opts.cached) return { mode: opts.reported, clearCache: true };
   return { mode: opts.cached, clearCache: false };
 }
+
+const DEFAULT_VOLUME_MAX = 60;
+
+export interface VolumeScale {
+  min: number;
+  max: number;
+  /** volume_set is 0-1, Homey's standard; otherwise it is the TV's own volume. */
+  percentage: boolean;
+}
+
+export function volumeScale(settings: { volumeMin?: unknown; volumeMax?: unknown; volumePercentage?: unknown }): VolumeScale {
+  const rawMax = Number(settings.volumeMax);
+  const max = Number.isFinite(rawMax) && rawMax > 0 ? rawMax : DEFAULT_VOLUME_MAX;
+  const rawMin = Number(settings.volumeMin);
+  const min = rawMin > 0 && rawMin < max ? rawMin : 0;
+  return { min, max, percentage: settings.volumePercentage !== false };
+}
+
+export function volumeOptions({ min, max, percentage }: VolumeScale): { min: number; max: number; step?: number } {
+  return percentage ? { min: 0, max: 1 } : { min, max, step: 1 };
+}
+
+export function fromTvVolume(volume: number, { min, max, percentage }: VolumeScale): number {
+  if (!percentage) return volume;
+  const fraction = Math.round(((volume - min) / (max - min)) * 100) / 100;
+  return Math.min(Math.max(fraction, 0), 1);
+}
+
+export function toTvVolume(value: number, { min, max, percentage }: VolumeScale): number {
+  if (!percentage) return Math.min(Math.max(Math.round(value), 0), max);
+  // Above 1 comes from a Flow made for the TV's own scale; don't turn that into full volume.
+  const volume = value > 1 ? value : min + value * (max - min);
+  return Math.min(Math.max(Math.round(volume), min), max);
+}
