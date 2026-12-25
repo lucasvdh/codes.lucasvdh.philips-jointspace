@@ -35,7 +35,7 @@ import {
 import { ForbiddenError, NotFoundError } from "./errors";
 import { activityLog, commandScope, deviceScope } from "./activity-log";
 import { mergeMacs, resolveWakeInfo, sendMagicPackets, wakeUntilReachable } from "./wake";
-import { ambilightModeFromConfigPoll, featureCapabilityChanges, snapSliderValue } from "./capabilities";
+import { ambilightModeFromConfigPoll, featureCapabilityChanges, fromTvVolume, snapSliderValue, toTvVolume, volumeOptions, volumeScale } from "./capabilities";
 import {
   AMBILIGHT_OFF,
   availableOptions,
@@ -54,7 +54,6 @@ const INIT_OFF_FALLBACK_MS = 3_000;
 const WAKE_ATTEMPTS = 10;
 const WAKE_ATTEMPT_INTERVAL_MS = 2_000;
 const WAKE_PROBE_TIMEOUT_MS = 1_500;
-const DEFAULT_VOLUME_MAX = 60;
 const SYSTEM_REPROBE_INTERVAL_MS = 60 * 60 * 1000;
 
 interface DeviceData {
@@ -70,6 +69,7 @@ interface DeviceSettings {
   port?: number;
   volumeMax?: number;
   volumeMin?: number;
+  volumePercentage?: boolean;
 }
 
 interface SimplifiedApplication {
@@ -169,6 +169,7 @@ const STORE_WAKE_ON_LAN_ENABLED = "wakeOnLanEnabled";
 const STORE_MENU_CAPABILITIES = "menuCapabilities";
 // capability id -> whether /system says the TV has the feature (absent: unknown, keep)
 const STORE_FEATURE_CAPABILITIES = "featureCapabilities";
+const STORE_VOLUME_SCALE_CHOSEN = "volumeScaleChosen";
 // capability id -> the option list last applied with setCapabilityOptions
 const STORE_APPLIED_OPTIONS = "appliedCapabilityOptions";
 
@@ -256,7 +257,8 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     await this.applyWatchModeCapability();
     await this.applyFeatureCapabilities();
     await this.applyMenuCapabilities();
-    await this.setVolumeSliderBounds();
+    await this.keepVolumeScale();
+    await this.applyVolumeOptions();
 
     // If we don't hear from the TV within INIT_OFF_FALLBACK_MS, assume it's
     // off. Cleared by the first powerstate notification.
@@ -326,6 +328,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
   }
 
   async onSettings({
+    oldSettings,
     newSettings,
     changedKeys,
   }: {
@@ -334,8 +337,14 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     changedKeys: string[];
   }): Promise<void> {
     this.deviceSettings = newSettings as unknown as DeviceSettings;
-    if (changedKeys.includes("volumeMax") || changedKeys.includes("volumeMin")) {
-      await this.setVolumeSliderBounds();
+    if (changedKeys.some((k) => k === "volumeMax" || k === "volumeMin" || k === "volumePercentage")) {
+      const value = this.getCapabilityValue("volume_set") as number | null;
+      await this.applyVolumeOptions();
+      if (value !== null) {
+        const tvVolume = toTvVolume(value, volumeScale(oldSettings));
+        await this.setCapabilityValue("volume_set", fromTvVolume(tvVolume, volumeScale(newSettings)))
+          .catch(this.error.bind(this));
+      }
     }
     if (changedKeys.some((k) => k === "ipAddress" || k === "port" || k === "secure" || k === "apiVersion")) {
       this.api.updateConfig(this.buildApiConfig());
@@ -779,6 +788,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
   handleAudioChange(source: StateChangeSource, state: AudioData): void {
     const muted = state.muted === true;
     const currentVolume = this.getCapabilityValue("volume_set") as number | null;
+    const volume = fromTvVolume(state.current, volumeScale(this.deviceSettings));
     const powerOn = this.getCapabilityValue("onoff") as boolean | null;
 
     if (this.getCapabilityValue("volume_mute") !== muted) {
@@ -792,9 +802,9 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     // system) change the reported volume independently. powerOn === null
     // means "not yet observed" (first poll before notify lands), so we
     // accept the update there instead of dropping it.
-    if (!muted && powerOn !== false && currentVolume !== state.current) {
-      this.log(`Volume ${currentVolume} -> ${state.current} (${source})`);
-      this.setCapabilityValue("volume_set", state.current).catch(this.error.bind(this));
+    if (!muted && powerOn !== false && currentVolume !== volume) {
+      this.log(`Volume ${currentVolume} -> ${volume} (TV: ${state.current}, ${source})`);
+      this.setCapabilityValue("volume_set", volume).catch(this.error.bind(this));
     }
   }
 
@@ -1615,33 +1625,35 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     this.registerCapabilityListener("volume_up", () => this.sendKey("VolumeUp"));
     this.registerCapabilityListener("volume_down", () => this.sendKey("VolumeDown"));
     this.registerCapabilityListener("volume_mute", async (value: boolean) => {
-      const fallback = Math.round(this.getVolumeMax() / 2);
-      const currentVolume = (this.getCapabilityValue("volume_set") as number | null) ?? fallback;
+      const scale = volumeScale(this.deviceSettings);
+      const volume = this.getCapabilityValue("volume_set") as number | null;
+      const tvVolume = volume === null ? Math.round(scale.max / 2) : toTvVolume(volume, scale);
       try {
-        await this.api.setVolume(currentVolume, value);
+        await this.api.setVolume(tvVolume, value);
         this.logToReport(`Sent: mute ${value ? "on" : "off"}`);
       } catch (err) {
         this.error(`volume_mute(${value}) failed`, err);
         throw err;
       }
     });
-    this.registerCapabilityListener("volume_set", (value: number) => {
-      const clamped = Math.min(Math.max(Math.round(value), 0), this.getVolumeMax());
-      return this.setVolume(clamped);
-    });
+    this.registerCapabilityListener("volume_set", (value: number) =>
+      this.setVolume(toTvVolume(value, volumeScale(this.deviceSettings))),
+    );
   }
 
-  private async setVolumeSliderBounds(): Promise<void> {
-    await this.setCapabilityOptions("volume_set", {
-      min: this.deviceSettings.volumeMin ?? 0,
-      max: this.getVolumeMax(),
-      step: 1,
-    });
+  /** TVs paired before 3.10.3 stay on the TV's own scale, so their Flows keep working (#124). */
+  private async keepVolumeScale(): Promise<void> {
+    if (this.getStoreValue(STORE_VOLUME_SCALE_CHOSEN)) return;
+    const options = this.getCapabilityOptions("volume_set") as { max?: number } | undefined;
+    if (options?.max !== undefined) {
+      await this.setSettings({ volumePercentage: false });
+      this.deviceSettings = { ...this.deviceSettings, volumePercentage: false };
+    }
+    await this.setStoreValue(STORE_VOLUME_SCALE_CHOSEN, true);
   }
 
-  private getVolumeMax(): number {
-    const raw = Number(this.deviceSettings.volumeMax);
-    return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_VOLUME_MAX;
+  private async applyVolumeOptions(): Promise<void> {
+    await this.setCapabilityOptions("volume_set", volumeOptions(volumeScale(this.deviceSettings)));
   }
 
   private async onCapabilityOnOffSet(value: boolean): Promise<void> {
