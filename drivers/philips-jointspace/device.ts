@@ -162,7 +162,6 @@ const KEY_CAPABILITY_TO_TV_KEY: Record<string, string> = {
 };
 
 const NEW_CAPABILITIES = ["current_application"] as const;
-const REMOVED_CAPABILITIES = ["speaker_playing"] as const;
 
 const STORE_OS_TYPE = "osType";
 const STORE_NOTIFY_CHANGE_SUPPORTED = "notifyChangeSupported";
@@ -1886,13 +1885,6 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
       if (!this.hasCapability(capability)) {
         await this.addCapability(capability).catch((err: Error) =>
           this.error(`Failed to add capability ${capability}:`, err),
-        );
-      }
-    }
-    for (const capability of REMOVED_CAPABILITIES) {
-      if (this.hasCapability(capability)) {
-        await this.removeCapability(capability).catch((err: Error) =>
-          this.error(`Failed to remove capability ${capability}:`, err),
         );
       }
     }

@@ -203,3 +203,26 @@ test("the play button sends the key, and goes back when the TV ignores it", asyn
     mock.timers.reset();
   }
 });
+
+test("restarting the app keeps the play button", async () => {
+  const device = deviceWith();
+  device.removeCapability = async (id: string) => assert.fail(`removed ${id}`);
+  await device.migrateCapabilities();
+  await device.applyPlaybackCapability();
+  assert.ok(device.capabilities.has("speaker_playing"));
+});
+
+for (const [name, osType, adbPlayback] of [
+  ["an Android TV with the setting off", "MSAF_2019_P", false],
+  ["an Android TV that never had the setting", "MSAF_2019_P", undefined],
+  ["another TV, even with the setting on", "Linux", true],
+] as const) {
+  test(`${name} has no play button, and loses one left from an old version`, async () => {
+    const device = deviceWith({ osType });
+    device.deviceSettings.adbPlayback = adbPlayback;
+    await device.applyPlaybackCapability();
+    assert.equal(device.capabilities.has("speaker_playing"), false);
+    await device.applyPlaybackCapability();
+    assert.equal(device.capabilities.has("speaker_playing"), false);
+  });
+}
