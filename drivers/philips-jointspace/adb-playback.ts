@@ -50,7 +50,7 @@ export function playbackWatchCommand(intervalS = PLAYBACK_REPORT_INTERVAL_S): st
     `echo ${AUDIO_MARK};`,
     "dumpsys audio 2>/dev/null | grep -E '(ID:[0-9]+ |AudioPlaybackConfiguration piid:[0-9]+ ).*state:started';",
     `echo ${TOP_MARK};`,
-    "dumpsys activity activities 2>/dev/null | grep -m1 mResumedActivity;",
+    "dumpsys activity activities 2>/dev/null | grep -m1 -E 'mResumedActivity|topResumedActivity';",
     `echo ${END_MARK};`,
     `sleep ${intervalS};`,
     "done",
@@ -123,9 +123,13 @@ export function parsePlaybackReport(report: string): PlaybackSnapshot {
   return { state: "stopped", app: null };
 }
 
-/** "mResumedActivity: ActivityRecord{621aa63 u0 com.netflix.ninja/.MainActivity t4000}" → "com.netflix.ninja". */
+/**
+ * Android 9-10: "mResumedActivity: ActivityRecord{621aa63 u0 com.netflix.ninja/.MainActivity t4000}",
+ * Android 11+: "topResumedActivity=ActivityRecord{621aa63 u0 com.netflix.ninja/.MainActivity t4000}"
+ * → "com.netflix.ninja". Same lines as the diagnostic report reads (adb-report.ts).
+ */
 function foregroundApp(text: string): string | null {
-  return /mResumedActivity: ActivityRecord\{\S+ u\d+ ([^\s/]+)\//.exec(text)?.[1] ?? null;
+  return /(?:mResumedActivity: |topResumedActivity=)ActivityRecord\{\S+ u\d+ ([^\s/]+)\//.exec(text)?.[1] ?? null;
 }
 
 /** Collects streamed output and hands out every complete report. */
