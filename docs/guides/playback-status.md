@@ -18,6 +18,7 @@ Unlike for scanning inputs, **USB debugging has to stay on**. TVs that only offe
 ## What you get
 
 * **Playback** on the device: playing, paused or nothing playing.
+* A **play/pause button** in the media controls. It sends Play or Pause to the TV. If nothing changes on the TV, the button goes back after a few seconds.
 * The Flow card **Playback changed to …**, with the app's package name as a token, and the condition **Playback is …**.
 
 Changes arrive within a few seconds.

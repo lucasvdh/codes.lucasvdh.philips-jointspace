@@ -57,6 +57,7 @@ const CAPABILITY_DEBOUNCE_MS = 100;
 const INIT_OFF_FALLBACK_MS = 3_000;
 const SCREEN_REFRESH_DELAYS_MS = [3_000, 10_000, 30_000];
 const PLAYBACK_MAX_ERRORS = 5;
+const PLAY_BUTTON_SETTLE_MS = 6_000;
 const WAKE_ATTEMPTS = 10;
 const WAKE_ATTEMPT_INTERVAL_MS = 2_000;
 const WAKE_PROBE_TIMEOUT_MS = 1_500;
@@ -68,6 +69,8 @@ interface DeviceData {
   mac?: string | null;
   credentials?: Partial<JointspaceCredentials>;
 }
+
+type PlaybackState = import("./adb-playback").PlaybackState;
 
 interface DeviceSettings {
   ipAddress: string;
@@ -190,6 +193,7 @@ const CAPABILITY_TV_INPUT = "tv_input";
 const CAPABILITY_PICTURE_STYLE = "picture_style";
 const CAPABILITY_AMBILIGHT_MODE = "ambilight_mode";
 const CAPABILITY_PLAYBACK_STATE = "playback_state";
+const CAPABILITY_SPEAKER_PLAYING = "speaker_playing";
 const SLIDER_CAPABILITIES = ["ambilight_brightness", "ambilight_saturation"] as const;
 
 // Listeners for capabilities that come and go with the TV's features.
@@ -200,6 +204,7 @@ const FEATURE_LISTENERS: Record<string, (device: PhilipsTvDevice, value: unknown
   key_toggle_ambilight: (device) => device.sendKeyFromCapability("key_toggle_ambilight"),
   key_record: (device) => device.sendKeyFromCapability("key_record"),
   tv_input: (device, value) => device.setTvInput(value as string),
+  speaker_playing: (device, value) => device.setPlaying(value as boolean),
 };
 
 class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
@@ -209,6 +214,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
   private playbackErrorCode: string | null = null;
   private playbackErrors = 0;
   private screenRefreshTimer?: NodeJS.Timeout;
+  private playButtonTimer?: NodeJS.Timeout;
   private applications: SimplifiedApplication[] | null = null;
   // Icons fetched in background after the first getApplications() - each
   // value is a data URI ready for Homey's autocomplete `image` field.
@@ -345,6 +351,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     this.stopPlaybackWatcher();
     if (this.screenRefreshTimer) this.homey.clearTimeout(this.screenRefreshTimer);
     this.screenRefreshTimer = undefined;
+    if (this.playButtonTimer) this.homey.clearTimeout(this.playButtonTimer);
     if (this.initOffFallback) this.homey.clearTimeout(this.initOffFallback);
     if (this.systemReprobeTimer) this.homey.clearTimeout(this.systemReprobeTimer);
     this.wakeGeneration++;
@@ -1490,16 +1497,38 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
 
   private async applyPlaybackCapability(): Promise<void> {
     const wanted = this.playbackWanted();
-    const present = this.hasCapability(CAPABILITY_PLAYBACK_STATE);
-    if (wanted && !present) {
-      await this.addCapability(CAPABILITY_PLAYBACK_STATE).catch((err: Error) =>
-        this.error(`addCapability(${CAPABILITY_PLAYBACK_STATE}) failed:`, err),
-      );
-    } else if (!wanted && present) {
-      await this.removeCapability(CAPABILITY_PLAYBACK_STATE).catch((err: Error) =>
-        this.error(`removeCapability(${CAPABILITY_PLAYBACK_STATE}) failed:`, err),
-      );
+    for (const capabilityId of [CAPABILITY_PLAYBACK_STATE, CAPABILITY_SPEAKER_PLAYING]) {
+      const present = this.hasCapability(capabilityId);
+      if (wanted && !present) {
+        await this.addCapability(capabilityId).catch((err: Error) =>
+          this.error(`addCapability(${capabilityId}) failed:`, err),
+        );
+      } else if (!wanted && present) {
+        await this.removeCapability(capabilityId).catch((err: Error) =>
+          this.error(`removeCapability(${capabilityId}) failed:`, err),
+        );
+        this.registeredListeners.delete(capabilityId);
+      }
     }
+    this.registerFeatureListeners();
+    this.showPlaying(this.getCapabilityValue(CAPABILITY_PLAYBACK_STATE) as PlaybackState | null);
+  }
+
+  async setPlaying(playing: boolean): Promise<void> {
+    await this.sendKey(playing ? "Play" : "Pause");
+    // The TV may ignore the key, for example on HDMI.
+    if (this.playButtonTimer) this.homey.clearTimeout(this.playButtonTimer);
+    this.playButtonTimer = this.homey.setTimeout(
+      () => this.showPlaying(this.getCapabilityValue(CAPABILITY_PLAYBACK_STATE) as PlaybackState | null),
+      PLAY_BUTTON_SETTLE_MS,
+    );
+  }
+
+  private showPlaying(state: PlaybackState | null): void {
+    if (!this.hasCapability(CAPABILITY_SPEAKER_PLAYING)) return;
+    const playing = state === null ? null : state === "playing";
+    if (this.getCapabilityValue(CAPABILITY_SPEAKER_PLAYING) === playing) return;
+    this.setCapabilityValue(CAPABILITY_SPEAKER_PLAYING, playing).catch(this.error.bind(this));
   }
 
   private updatePlaybackWatcher(powerOn?: boolean): void {
@@ -1553,11 +1582,12 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     this.playbackWatcher = undefined;
   }
 
-  private setPlaybackState(state: "playing" | "paused" | "stopped" | null, app: string | null): void {
+  private setPlaybackState(state: PlaybackState | null, app: string | null): void {
     if (!this.hasCapability(CAPABILITY_PLAYBACK_STATE)) return;
     if (this.getCapabilityValue(CAPABILITY_PLAYBACK_STATE) === state) return;
     this.logToReport(`Playback -> ${state ?? "unknown"}${app ? ` (${app})` : ""}`);
     this.setCapabilityValue(CAPABILITY_PLAYBACK_STATE, state).catch(this.error.bind(this));
+    this.showPlaying(state);
     if (state === null) return;
     void this.driverApi()
       .triggerPlaybackStateChangedTrigger(this, { app: app ?? "" }, { state })

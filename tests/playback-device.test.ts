@@ -12,7 +12,7 @@ loader._load = load;
 
 function deviceWith({ osType = "MSAF_2019_P", adb = "trusted", screenstate = "On" } = {}) {
   const device = Object.create(PhilipsTvDevice.prototype);
-  const values: Record<string, unknown> = { onoff: true, screen_on: true, playback_state: "playing" };
+  const values: Record<string, unknown> = { onoff: true, screen_on: true, playback_state: "playing", speaker_playing: true };
   const capabilities = new Set(Object.keys(values));
   const watcher = { isRunning: true, isReporting: true, hasReported: true, stop: () => { watcher.isRunning = false; } };
   Object.assign(device, {
@@ -22,10 +22,14 @@ function deviceWith({ osType = "MSAF_2019_P", adb = "trusted", screenstate = "On
     playbackWatcher: watcher,
     playbackTriggers: [] as string[],
     screenReads: 0,
+    sentKeys: [] as string[],
+    registeredListeners: new Set<string>(),
+    listeners: {} as Record<string, (value: unknown) => Promise<void>>,
+    registerCapabilityListener: (id: string, listener: (value: unknown) => Promise<void>) => { device.listeners[id] = listener; },
     checkedHosts: [] as string[],
     consecutivePollFailures: 0,
     deviceSettings: { ipAddress: "192.0.2.10", adbPlayback: true },
-    api: { getScreenState: async () => { device.screenReads++; return { screenstate }; } },
+    api: { sendKey: async (key: string) => { device.sentKeys.push(key); }, getScreenState: async () => { device.screenReads++; return { screenstate }; } },
     homey: { __: (key: string) => key, setTimeout, clearTimeout },
     log: () => {},
     logToReport: () => {},
@@ -156,6 +160,45 @@ test("the screen state is read after power-on until the screen is on, not on eve
     const off = await run("Off");
     assert.equal(off.values.screen_on, false);
     assert.equal(off.screenReads, 3);
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test("the play button follows the playback state", () => {
+  const device = deviceWith();
+  for (const [state, playing] of [["paused", false], ["playing", true], ["stopped", false], [null, null]]) {
+    device.setPlaybackState(state, null);
+    assert.equal(device.values.speaker_playing, playing);
+  }
+});
+
+test("the play button comes and goes with the setting and starts in the current state", async () => {
+  const device = deviceWith();
+  device.capabilities.delete("speaker_playing");
+  device.values.speaker_playing = null;
+  await device.applyPlaybackCapability();
+  assert.equal(device.values.speaker_playing, true);
+  assert.ok(device.listeners.speaker_playing);
+  device.deviceSettings.adbPlayback = false;
+  await device.applyPlaybackCapability();
+  assert.equal(device.capabilities.has("speaker_playing"), false);
+  assert.equal(device.capabilities.has("playback_state"), false);
+});
+
+test("the play button sends the key, and goes back when the TV ignores it", async () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    const device = deviceWith();
+    await device.applyPlaybackCapability();
+    await device.listeners.speaker_playing(false);
+    device.values.speaker_playing = false;
+    await device.listeners.speaker_playing(true);
+    device.values.speaker_playing = true;
+    assert.deepEqual(device.sentKeys, ["Pause", "Play"]);
+    device.values.playback_state = "stopped";
+    mock.timers.tick(6_000);
+    assert.equal(device.values.speaker_playing, false);
   } finally {
     mock.timers.reset();
   }
