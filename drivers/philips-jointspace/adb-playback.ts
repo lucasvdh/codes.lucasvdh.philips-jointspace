@@ -1,18 +1,12 @@
-/**
- * Whether an Android TV is playing something, read over ADB. The JointSpace
- * API has no playback state; Android's media sessions do.
- *
- * One ADB shell stays open while the TV is on and prints a short report every
- * two seconds, so a change reaches Homey within a few seconds without a new ADB
- * handshake per check.
- */
+// JointSpace has no playback state; Android's media sessions do. One ADB shell stays open and keeps reporting,
+// so there is no new handshake for every check.
 import { AdbError, AdbKey, adbShell, AdbShellOptions } from "./adb-client";
 
 export type PlaybackState = "playing" | "paused" | "stopped";
 
 export interface PlaybackSnapshot {
   state: PlaybackState;
-  /** Package of the media session that decided the state; null when audio decided it or nothing plays. */
+  /** null when audio decided the state, or nothing plays. */
   app: string | null;
 }
 
@@ -21,27 +15,17 @@ const AUDIO_MARK = "@@AUDIO";
 const TOP_MARK = "@@TOP";
 const END_MARK = "@@END";
 
-/**
- * Home screens. Their featured row plays trailers by itself; with the home screen in front nobody is
- * watching anything, so that doesn't count as playing.
- */
+// Home screens play trailers by themselves; that doesn't count as playing.
 const LAUNCHER_PACKAGES = new Set([
   "com.google.android.tvlauncher",
   "com.google.android.apps.tv.launcherx",
   "com.google.android.leanbacklauncher",
 ]);
 
-/** Seconds between two reports. */
 export const PLAYBACK_REPORT_INTERVAL_S = 2;
 
-/**
- * The shell loop. grep keeps each report to a few lines:
- * - media_session: per session "ownerUid=", "package=", "active=" and "state=PlaybackState {state=N, ...}".
- * - audio: the current players, for apps that play without a media session (KPN). Android 9-10 print
- *   "ID:31 -- type:... -- state:started -- attr:AudioAttributes: usage=USAGE_MEDIA ...", newer versions
- *   "AudioPlaybackConfiguration piid:135 deviceId:2 type:... state:started attr:AudioAttributes: usage=USAGE_MEDIA ...".
- *   The event log in the same dump ("player piid:135 state:started") matches neither and is left out.
- */
+// The audio players are for apps without a media session (KPN). Android 9-10 print "ID:31 -- ... state:started",
+// newer versions "AudioPlaybackConfiguration piid:135 ... state:started".
 export function playbackWatchCommand(intervalS = PLAYBACK_REPORT_INTERVAL_S): string {
   return [
     "while :; do",
@@ -57,11 +41,10 @@ export function playbackWatchCommand(intervalS = PLAYBACK_REPORT_INTERVAL_S): st
   ].join(" ");
 }
 
-// Android 13+ prints the name too: "state=PLAYING(3)" instead of "state=3".
+// Android 13+ prints "state=PLAYING(3)" instead of "state=3".
 const SESSION_STATE = /state=PlaybackState \{state=(?:[A-Z_]+\()?(\d+)/;
 
-// PlaybackState constants: 3 playing, 4 fast forwarding, 5 rewinding, 6 buffering,
-// 8 connecting, 9/10/11 skipping. 2 is paused; 0, 1 and 7 (none, stopped, error) are not playing.
+// 3 playing, 4 fast forwarding, 5 rewinding, 6 buffering, 8 connecting, 9-11 skipping.
 const PLAYING_STATES = new Set([3, 4, 5, 6, 8, 9, 10, 11]);
 const PAUSED_STATE = 2;
 
@@ -72,7 +55,6 @@ interface Session {
   state: number | null;
 }
 
-/** One report, from SESSIONS_MARK up to END_MARK, into a snapshot. */
 export function parsePlaybackReport(report: string): PlaybackSnapshot {
   const audioAt = report.indexOf(AUDIO_MARK);
   const sessionsPart = audioAt >= 0 ? report.slice(0, audioAt) : report;
@@ -83,7 +65,7 @@ export function parsePlaybackReport(report: string): PlaybackSnapshot {
   }
 
   const sessions: Session[] = [];
-  // "ownerPid=1, ownerUid=10125, userId=0" comes just before the session's "package=".
+  // ownerUid is printed just before the session's package.
   let ownerUid: number | null = null;
   for (const line of sessionsPart.split("\n")) {
     const owner = /ownerUid=(\d+)/.exec(line);
@@ -105,16 +87,15 @@ export function parsePlaybackReport(report: string): PlaybackSnapshot {
     if (state) current.state = Number(state[1]);
   }
 
-  // An inactive session is one the app has let go of; its state can be stale.
+  // An inactive session's state can be stale.
   const live = sessions.filter((s) => s.active !== false);
   const playing = live.find((s) => s.state !== null && PLAYING_STATES.has(s.state));
   if (playing) return { state: "playing", app: playing.app };
   const paused = live.find((s) => s.state === PAUSED_STATE);
   if (paused) return { state: "paused", app: paused.app };
 
-  // Apps without a media session (KPN): a media player that is running. An app whose live session
-  // reports a state has said it isn't playing (NPO Start keeps an audio player for its menu preview
-  // while its session says "none"), so its players don't count.
+  // NPO Start keeps an audio player for its menu preview while its session says "none", so an app whose
+  // session reports a state doesn't count through its audio.
   const reportingUids = new Set(live.filter((s) => s.state !== null && s.uid !== null).map((s) => s.uid));
   const mediaAudio = audioPart.split("\n").some((line) => {
     if (!/(\bID:\d+ |AudioPlaybackConfiguration piid:\d+ ).*state:started/.test(line)) return false;
@@ -126,16 +107,11 @@ export function parsePlaybackReport(report: string): PlaybackSnapshot {
   return { state: "stopped", app: null };
 }
 
-/**
- * Android 9-10: "mResumedActivity: ActivityRecord{621aa63 u0 com.netflix.ninja/.MainActivity t4000}",
- * Android 11+: "topResumedActivity=ActivityRecord{621aa63 u0 com.netflix.ninja/.MainActivity t4000}"
- * → "com.netflix.ninja". Same lines as the diagnostic report reads (adb-report.ts).
- */
+// Android 9-10 print mResumedActivity, Android 11+ topResumedActivity.
 function foregroundApp(text: string): string | null {
   return /(?:mResumedActivity: |topResumedActivity=)ActivityRecord\{\S+ u\d+ ([^\s/]+)\//.exec(text)?.[1] ?? null;
 }
 
-/** Collects streamed output and hands out every complete report. */
 export class ReportSplitter {
   private buffer = "";
 
@@ -150,7 +126,6 @@ export class ReportSplitter {
       if (start >= 0) reports.push(chunk.slice(start + SESSIONS_MARK.length));
       end = this.buffer.indexOf(END_MARK);
     }
-    // A report is a few hundred bytes; anything this long without an end mark is not ours.
     if (this.buffer.length > 64 * 1024) this.buffer = "";
     return reports;
   }
@@ -163,23 +138,19 @@ export function sameSnapshot(a: PlaybackSnapshot | null, b: PlaybackSnapshot | n
 export interface PlaybackWatcherOptions {
   host: string;
   key: AdbKey;
-  /** Called with every change, and with the first report after (re)connecting. */
+  /** Also called with the first report after reconnecting. */
   onSnapshot: (snapshot: PlaybackSnapshot) => void;
-  /** Called when the shell ends; the watcher retries by itself after retryInMs. */
   onError: (error: AdbError, retryInMs: number) => void;
-  /** Called when a connection delivers its first report. */
   onConnected?: () => void;
   shell?: (options: AdbShellOptions) => Promise<string>;
-  /** Silence after which the connection counts as dead. */
   silenceTimeoutMs?: number;
   retryMs?: number;
-  /** For errors that need the user (debugging off, key not accepted). */
+  /** For errors the user has to solve: debugging off, key not accepted. */
   slowRetryMs?: number;
 }
 
 const SLOW_RETRY_CODES = new Set(["refused", "rejected", "tls"]);
 
-/** Keeps the playback shell running until stop(), reconnecting as needed. */
 export class PlaybackWatcher {
   private controller?: AbortController;
   private retryTimer?: NodeJS.Timeout;
@@ -194,12 +165,10 @@ export class PlaybackWatcher {
     return this.running;
   }
 
-  /** The current connection is delivering reports. */
   get isReporting(): boolean {
     return this.reporting;
   }
 
-  /** Any connection delivered a report since the watcher was made. */
   get hasReported(): boolean {
     return this.reported;
   }

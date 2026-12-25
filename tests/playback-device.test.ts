@@ -10,7 +10,6 @@ loader._load = (request, ...rest) => (request === "homey" ? { Device: class {} }
 const PhilipsTvDevice = require("../drivers/philips-jointspace/device");
 loader._load = load;
 
-/** A device whose playback watcher runs and has reported "playing". */
 function deviceWith({ osType = "MSAF_2019_P", adb = "trusted", screenstate = "On" } = {}) {
   const device = Object.create(PhilipsTvDevice.prototype);
   const values: Record<string, unknown> = { onoff: true, screen_on: true, playback_state: "playing" };

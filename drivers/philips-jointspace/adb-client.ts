@@ -1,7 +1,6 @@
 /**
  * Just enough of the ADB wire protocol to run one shell command on a TV with
- * network debugging on: CNXN, RSA AUTH, OPEN "shell:", read until CLSE (or,
- * with onOutput, stream the output until the caller aborts). See
+ * network debugging on: CNXN, RSA AUTH, OPEN "shell:", read until CLSE. See
  * https://android.googlesource.com/platform/packages/modules/adb/+/HEAD/protocol.txt
  * Wireless debugging with a pairing code (TLS, Android 11+) is not supported.
  */
@@ -177,11 +176,7 @@ export interface AdbShellOptions {
   confirmTimeoutMs?: number;
   /** false: fail with "rejected" instead of asking the TV to trust a new key. */
   askToTrust?: boolean;
-  /**
-   * Streams the output instead of collecting it: for a command that keeps
-   * running until it is aborted. timeoutMs then also bounds the silence
-   * between two pieces of output. The promise resolves with "".
-   */
+  /** Streams the output of a command that runs until aborted; timeoutMs then also limits the silence in between. */
   onOutput?: (text: string) => void;
   signal?: AbortSignal;
   connect?: (host: string, port: number) => Duplex;

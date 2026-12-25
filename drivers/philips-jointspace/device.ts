@@ -55,9 +55,7 @@ import {
 
 const CAPABILITY_DEBOUNCE_MS = 100;
 const INIT_OFF_FALLBACK_MS = 3_000;
-// Moments after power-on to read /screenstate, until it says the screen is on.
 const SCREEN_REFRESH_DELAYS_MS = [3_000, 10_000, 30_000];
-// ADB failures in a row before the playback state counts as unknown.
 const PLAYBACK_MAX_ERRORS = 5;
 const WAKE_ATTEMPTS = 10;
 const WAKE_ATTEMPT_INTERVAL_MS = 2_000;
@@ -208,7 +206,6 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
   private api!: JointspaceApi;
   private poller?: StatePoller;
   private playbackWatcher?: import("./adb-playback").PlaybackWatcher;
-  // Last ADB error code reported, so a TV that stays unreachable logs once.
   private playbackErrorCode: string | null = null;
   private playbackErrors = 0;
   private screenRefreshTimer?: NodeJS.Timeout;
@@ -364,7 +361,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     oldSettings: Record<string, unknown>;
     changedKeys: string[];
   }): Promise<void> {
-    // First: when this throws, Homey keeps the old settings and nothing may have changed yet.
+    // First, because Homey keeps the old settings when this throws.
     if (changedKeys.includes("adbPlayback") && newSettings.adbPlayback === true) {
       await this.assertPlaybackPossible(newSettings.ipAddress as string);
     }
@@ -387,7 +384,6 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
       void this.refreshSystemMetadata();
     }
     if (changedKeys.includes("adbPlayback") || changedKeys.includes("ipAddress")) {
-      // A new address needs a new connection.
       this.stopPlaybackWatcher();
       await this.applyPlaybackCapability();
       this.updatePlaybackWatcher();
@@ -899,10 +895,9 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
       }
       if (on) this.refreshScreenState();
     }
-    // Also without a change: a failed poll may have marked the TV off already.
-    // A TV in standby has its screen off, but doesn't always say so on /screenstate.
+    // Also without a change: a failed poll may have marked the TV off already. On standby /screenstate can stay "On".
     if (!on) this.handleScreenStateChange(source, { screenstate: "Off" });
-    // Pass the new state: the setCapabilityValue above isn't awaited, so getCapabilityValue still has the old one.
+    // getCapabilityValue still has the old value here.
     this.updatePlaybackWatcher(on);
   }
 
@@ -1039,7 +1034,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     // Accept both "On" (every live firmware we've tested) and "screenOn"
     // (defensive - we've never seen it in the wild but the value-format
     // for this endpoint isn't officially documented).
-    // A TV in standby keeps reporting "On"; the screen of a TV that is off is off.
+    // A TV in standby can keep reporting "On".
     const on = (state.screenstate === "On" || state.screenstate === "screenOn") && this.getCapabilityValue("onoff") !== false;
     if (this.getCapabilityValue(CAPABILITY_SCREEN_ON) !== on) {
       this.logToReport(`Screen state -> ${on ? "on" : "off"} (${source})`);
@@ -1443,10 +1438,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     }
   }
 
-  /**
-   * notifyChange only reports a screenstate that differs from the last one, and a TV in standby keeps saying
-   * "On". So after standby, where the device marks the screen off itself, ask the TV.
-   */
+  /** A TV in standby can keep saying "On", so notifyChange has no change to report after power-on. */
   private refreshScreenState(attempt = 0): void {
     if (this.screenRefreshTimer) this.homey.clearTimeout(this.screenRefreshTimer);
     this.screenRefreshTimer = undefined;
@@ -1468,7 +1460,6 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
 
   // --- playback state over ADB -------------------------------------------
 
-  /** Throws what the user has to do first; never shows a question on the TV. */
   private async assertPlaybackPossible(host: string): Promise<void> {
     if (!this.isAndroidTv()) throw new Error(this.homey.__("error.playback_android_only"));
     const result = await this.checkAdbTrust(host);
@@ -1485,7 +1476,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     return checkAdb({ host, key: loadOrCreateAdbKey(ADB_KEY_PATH, ADB_KEY_NAME) });
   }
 
-  /** One failed request doesn't mean the TV is off: only when the API and ADB both stay silent. */
+  /** One failed request doesn't mean the TV is off. */
   private stopPlaybackIfUnreachable(): void {
     if (this.playbackWatcher?.isReporting || this.consecutivePollFailures < 2) return;
     const neverKnown = !this.playbackWatcher?.hasReported && this.getCapabilityValue(CAPABILITY_PLAYBACK_STATE) === null;
@@ -1511,10 +1502,6 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     }
   }
 
-  /**
-   * The ADB shell runs only while the TV is on: an off TV has nothing to play and may not answer ADB.
-   * powerOn: the power state when the caller knows it better than the onoff capability does.
-   */
   private updatePlaybackWatcher(powerOn?: boolean): void {
     const on = powerOn ?? this.getCapabilityValue("onoff") === true;
     const shouldRun =
@@ -1544,7 +1531,6 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
             this.playbackErrorCode = error.code;
           }
           this.playbackErrors += 1;
-          // Debugging off or key not accepted (the user has to act), or silent for long: don't keep a stale state.
           const needsUser = error.code === "refused" || error.code === "rejected" || error.code === "tls";
           if (needsUser || this.playbackErrors >= PLAYBACK_MAX_ERRORS) this.setPlaybackState(null, null);
           this.stopPlaybackIfUnreachable();
@@ -1558,7 +1544,6 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     this.stopPlaybackWatcher();
     // Without a watcher, the value can still be from before the app restarted.
     const hasState = wasWatching || (this.getCapabilityValue(CAPABILITY_PLAYBACK_STATE) ?? null) !== null;
-    // TV off: nothing plays. Otherwise (setting off, no address) the state is unknown.
     if (powerOn === false && hasState) this.setPlaybackState("stopped", null);
     else if (wasWatching) this.setPlaybackState(null, null);
   }

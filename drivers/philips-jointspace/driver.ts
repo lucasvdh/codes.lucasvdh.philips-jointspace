@@ -148,7 +148,6 @@ class PhilipsTvDriver extends Homey.Driver {
     return this.currentSourceChangedTrigger.trigger(device, args);
   }
 
-  /** Tokens carry the app; the state goes to the run listener, which matches it to the card's dropdown. */
   triggerPlaybackStateChangedTrigger(device: Homey.Device, tokens: { app: string }, state: { state: string }): Promise<void> {
     return this.playbackStateChangedTrigger.trigger(device, tokens, state);
   }

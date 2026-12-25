@@ -184,7 +184,6 @@ test("the splitter joins reports cut across chunks and drops partial leading out
   assert.equal(parsePlaybackReport(out[1]).state, "stopped");
 });
 
-/** A shell that hands its options to the test, which plays the TV. */
 function fakeShell() {
   const calls: Array<{ options: AdbShellOptions; resolve: (v: string) => void; reject: (e: Error) => void }> = [];
   const shell = (options: AdbShellOptions) =>
