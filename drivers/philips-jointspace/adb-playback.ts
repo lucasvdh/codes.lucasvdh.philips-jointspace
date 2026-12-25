@@ -3,7 +3,7 @@
  * API has no playback state; Android's media sessions do.
  *
  * One ADB shell stays open while the TV is on and prints a short report every
- * second, so a change reaches Homey within a few seconds without a new ADB
+ * two seconds, so a change reaches Homey within a few seconds without a new ADB
  * handshake per check.
  */
 import { AdbError, AdbKey, adbShell, AdbShellOptions } from "./adb-client";
@@ -32,7 +32,7 @@ const LAUNCHER_PACKAGES = new Set([
 ]);
 
 /** Seconds between two reports. */
-export const PLAYBACK_REPORT_INTERVAL_S = 1;
+export const PLAYBACK_REPORT_INTERVAL_S = 2;
 
 /**
  * The shell loop. grep keeps each report to a few lines:
@@ -56,6 +56,9 @@ export function playbackWatchCommand(intervalS = PLAYBACK_REPORT_INTERVAL_S): st
     "done",
   ].join(" ");
 }
+
+// Android 13+ prints the name too: "state=PLAYING(3)" instead of "state=3".
+const SESSION_STATE = /state=PlaybackState \{state=(?:[A-Z_]+\()?(\d+)/;
 
 // PlaybackState constants: 3 playing, 4 fast forwarding, 5 rewinding, 6 buffering,
 // 8 connecting, 9/10/11 skipping. 2 is paused; 0, 1 and 7 (none, stopped, error) are not playing.
@@ -98,7 +101,7 @@ export function parsePlaybackReport(report: string): PlaybackSnapshot {
     if (!current) continue;
     const active = /^\s*active=(true|false)/.exec(line);
     if (active) current.active = active[1] === "true";
-    const state = /state=PlaybackState \{state=(\d+)/.exec(line);
+    const state = SESSION_STATE.exec(line);
     if (state) current.state = Number(state[1]);
   }
 
@@ -182,11 +185,23 @@ export class PlaybackWatcher {
   private retryTimer?: NodeJS.Timeout;
   private running = false;
   private last: PlaybackSnapshot | null = null;
+  private reporting = false;
+  private reported = false;
 
   constructor(private readonly options: PlaybackWatcherOptions) {}
 
   get isRunning(): boolean {
     return this.running;
+  }
+
+  /** The current connection is delivering reports. */
+  get isReporting(): boolean {
+    return this.reporting;
+  }
+
+  /** Any connection delivered a report since the watcher was made. */
+  get hasReported(): boolean {
+    return this.reported;
   }
 
   start(): void {
@@ -202,6 +217,7 @@ export class PlaybackWatcher {
     this.controller?.abort();
     this.controller = undefined;
     this.last = null;
+    this.reporting = false;
   }
 
   private connect(): void {
@@ -209,7 +225,6 @@ export class PlaybackWatcher {
     const controller = new AbortController();
     this.controller = controller;
     const splitter = new ReportSplitter();
-    let connected = false;
     this.last = null;
     const shell = this.options.shell ?? adbShell;
     shell({
@@ -221,8 +236,9 @@ export class PlaybackWatcher {
       signal: controller.signal,
       onOutput: (text) => {
         for (const report of splitter.push(text)) {
-          if (!connected) {
-            connected = true;
+          if (!this.reporting) {
+            this.reporting = true;
+            this.reported = true;
             this.options.onConnected?.();
           }
           const snapshot = parsePlaybackReport(report);
@@ -236,10 +252,13 @@ export class PlaybackWatcher {
       .catch((err: unknown) => (err instanceof AdbError ? err : new AdbError("protocol", (err as Error).message)))
       .then((error) => {
         if (!this.running || controller.signal.aborted) return;
+        this.reporting = false;
         const retryInMs = SLOW_RETRY_CODES.has(error.code)
           ? this.options.slowRetryMs ?? 60_000
           : this.options.retryMs ?? 3_000;
         this.options.onError(error, retryInMs);
+        // onError may have stopped the watcher.
+        if (!this.running) return;
         this.retryTimer = setTimeout(() => this.connect(), retryInMs);
       });
   }

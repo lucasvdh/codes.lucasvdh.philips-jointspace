@@ -226,10 +226,6 @@ export class StatePoller {
       { name: "powerstate",                     run: () => this.api.getPowerState(),    apply: (v) => this.listener.handlePowerStateChange("poll", v as PowerState) },
       { name: "sources/current",                run: () => this.api.getCurrentSource(), apply: (v) => this.listener.handleCurrentSourceChange("poll", v as CurrentSource), gateCapability: "current_source" },
       { name: "context",                        run: () => this.api.getContext(),       apply: (v) => this.listener.handleContextChange?.("poll", v as TvContext), gateCapability: "watch_mode"    },
-      // notifyChange only reports a screenstate that differs from the last one it saw, and a TV in standby keeps
-      // saying "On". The device marks the screen off on standby itself, so without this poll it would stay off
-      // after the TV comes back on.
-      { name: "screenstate",                    run: () => this.api.getScreenState(),   apply: (v) => this.listener.handleScreenStateChange("poll", v as ScreenState), gateCapability: "screen_on" },
     ];
     if (menuNodes.length > 0) {
       steps.push({

@@ -43,7 +43,11 @@
     "source_switch_unsupported": "This TV does not allow switching to __source__ via its API.",
     "input_unknown": "This input isn't in the TV's list anymore. Choose another one.",
     "input_adb_failed": "Switching over ADB didn't work: __error__. Check that USB debugging is still on and that the TV trusts Homey (Scan inputs).",
-    "playback_android_only": "Only Android TVs can report playback over ADB."
+    "playback_android_only": "Only Android TVs can report playback over ADB.",
+    "playback_adb_untrusted": "Homey isn't connected to this TV over ADB yet. Connect on the app's settings page first (Inputs → Scan inputs), then turn this on again.",
+    "playback_adb_off": "Debugging is off on the TV. Turn on USB debugging in the TV's developer options, then turn this on again.",
+    "playback_adb_unreachable": "The TV didn't answer over ADB. Check that it's on, then try again.",
+    "playback_adb_tls": "This TV only offers wireless debugging with a pairing code, which the app doesn't support."
   },
   "warning": {
     "tv_not_responding": "The TV is not responding. This is normal when it is switched off or in standby."

@@ -42,7 +42,11 @@
     "source_switch_unsupported": "Denne TV-en tillater ikke å bytte til __source__ via API-et.",
     "input_unknown": "Inngangen er ikke lenger i TV-ens liste. Velg en annen.",
     "input_adb_failed": "Switching over ADB didn't work: __error__. Check that USB debugging is still on and that the TV trusts Homey (Scan inputs).",
-    "playback_android_only": "Only Android TVs can report playback over ADB."
+    "playback_android_only": "Only Android TVs can report playback over ADB.",
+    "playback_adb_untrusted": "Homey er ikke koblet til denne TV-en via ADB ennå. Koble til på appens innstillingsside først (Inputs → Scan inputs), og slå deretter på dette igjen.",
+    "playback_adb_off": "Feilsøking er av på TV-en. Slå på USB-feilsøking i TV-ens utvikleralternativer, og slå deretter på dette igjen.",
+    "playback_adb_unreachable": "TV-en svarte ikke via ADB. Sjekk at den er på, og prøv igjen.",
+    "playback_adb_tls": "Denne TV-en tilbyr bare trådløs feilsøking med paringskode, og det støtter ikke appen."
   },
   "warning": {
     "tv_not_responding": "TV-en svarer ikke. Dette er normalt når den er slått av eller i hvilemodus."

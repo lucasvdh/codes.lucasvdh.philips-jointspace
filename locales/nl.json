@@ -42,7 +42,11 @@
     "source_switch_unsupported": "Deze TV staat niet toe om via de API naar __source__ te schakelen.",
     "input_unknown": "Deze ingang staat niet meer in de lijst van de tv. Kies een andere.",
     "input_adb_failed": "Schakelen via ADB lukte niet: __error__. Controleer of USB-foutopsporing nog aan staat en of de tv Homey vertrouwt (Ingangen scannen).",
-    "playback_android_only": "Lukt alleen op Android-tv's: deze tv heeft geen ADB."
+    "playback_android_only": "Alleen Android-tv's kunnen de afspeelstatus via ADB doorgeven.",
+    "playback_adb_untrusted": "Homey is nog niet via ADB met deze tv verbonden. Verbind eerst op de instellingenpagina van de app (Ingangen → Ingangen scannen) en zet dit daarna weer aan.",
+    "playback_adb_off": "Foutopsporing staat uit op de tv. Zet USB-foutopsporing aan in de ontwikkelaarsopties van de tv en zet dit daarna weer aan.",
+    "playback_adb_unreachable": "De tv reageerde niet via ADB. Controleer of hij aan staat en probeer het opnieuw.",
+    "playback_adb_tls": "Deze tv biedt alleen draadloze foutopsporing met een koppelcode, en dat ondersteunt de app niet."
   },
   "warning": {
     "tv_not_responding": "De TV reageert niet. Dit is normaal als de TV uit staat of in stand-by is."

@@ -13,7 +13,7 @@ import {
 const key = generateAdbKey("homey-test");
 
 // What the grep in playbackWatchCommand leaves of `dumpsys media_session` (Android 9).
-const netflixSession = (state: number, active = true) => `
+const netflixSession = (state: number | string, active = true) => `
       package=com.netflix.ninja
       active=${active}
       state=PlaybackState {state=${state}, position=754000, buffered position=0, speed=1.0, updated=81234567, actions=3669711, custom actions=[], active item id=-1, error=null}
@@ -29,6 +29,14 @@ function report(sessions: string, audio = ""): string {
 
 test("a playing media session is playing, with its app", () => {
   assert.deepEqual(parsePlaybackReport(report(netflixSession(3))), { state: "playing", app: "com.netflix.ninja" });
+});
+
+test("the Android 13+ state with its name is read too", () => {
+  assert.equal(parsePlaybackReport(report(netflixSession("PLAYING(3)"))).state, "playing");
+  assert.equal(parsePlaybackReport(report(netflixSession("PAUSED(2)"))).state, "paused");
+  assert.equal(parsePlaybackReport(report(netflixSession("SKIPPING_TO_NEXT(10)"))).state, "playing");
+  assert.equal(parsePlaybackReport(report(netflixSession("NONE(0)"), youtubeAudio)).state, "playing");
+  assert.equal(parsePlaybackReport(report(netflixSession("STOPPED(1)"))).state, "stopped");
 });
 
 test("buffering and seeking count as playing", () => {
@@ -265,4 +273,27 @@ test("the watcher waits longer when the TV refuses or doesn't trust Homey", asyn
   assert.deepEqual(errors, [["rejected", 60_000]]);
   assert.equal(calls.length, 1);
   watcher.stop();
+});
+
+test("the watcher knows whether reports are coming in, and can be stopped from onError", async () => {
+  const { shell, calls } = fakeShell();
+  const watcher: PlaybackWatcher = new PlaybackWatcher({
+    host: "tv",
+    key,
+    shell,
+    retryMs: 5,
+    onSnapshot: () => undefined,
+    onError: () => {
+      assert.equal(watcher.isReporting, false);
+      watcher.stop();
+    },
+  });
+  watcher.start();
+  assert.equal(watcher.hasReported, false);
+  emit(calls[0].options, netflixSession(3));
+  assert.equal(watcher.isReporting, true);
+  calls[0].reject(new AdbError("closed", "gone"));
+  await tick(20);
+  assert.equal(watcher.hasReported, true);
+  assert.equal(calls.length, 1);
 });

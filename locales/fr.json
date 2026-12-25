@@ -42,7 +42,11 @@
     "source_switch_unsupported": "Ce téléviseur ne permet pas de basculer vers __source__ via son API.",
     "input_unknown": "Cette entrée ne figure plus dans la liste du téléviseur. Choisissez-en une autre.",
     "input_adb_failed": "Switching over ADB didn't work: __error__. Check that USB debugging is still on and that the TV trusts Homey (Scan inputs).",
-    "playback_android_only": "Only Android TVs can report playback over ADB."
+    "playback_android_only": "Only Android TVs can report playback over ADB.",
+    "playback_adb_untrusted": "Homey n'est pas encore connecté à ce téléviseur via ADB. Connectez-vous d'abord sur la page des paramètres de l'application (Inputs → Scan inputs), puis réactivez cette option.",
+    "playback_adb_off": "Le débogage est désactivé sur le téléviseur. Activez le débogage USB dans les options pour les développeurs, puis réactivez cette option.",
+    "playback_adb_unreachable": "Le téléviseur n'a pas répondu via ADB. Vérifiez qu'il est allumé, puis réessayez.",
+    "playback_adb_tls": "Ce téléviseur ne propose que le débogage sans fil avec code d'association, ce que l'application ne prend pas en charge."
   },
   "warning": {
     "tv_not_responding": "Le téléviseur ne répond pas. C'est normal lorsqu'il est éteint ou en veille."
