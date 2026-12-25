@@ -2267,41 +2267,18 @@
         {
           "type": "group",
           "label": {
-            "en": "Device settings"
+            "en": "Volume",
+            "nl": "Volume",
+            "de": "Lautstärke",
+            "fr": "Volume",
+            "it": "Volume",
+            "sv": "Volym",
+            "no": "Volum",
+            "es": "Volumen",
+            "da": "Lydstyrke",
+            "pl": "Głośność"
           },
           "children": [
-            {
-              "id": "volumeMax",
-              "type": "number",
-              "label": {
-                "en": "Volume Max",
-                "de": "Lautstärke Max",
-                "fr": "Volume max",
-                "it": "Volume massimo",
-                "sv": "Volym Max",
-                "no": "Volum Max",
-                "es": "Volumen máximo",
-                "da": "Volumen max",
-                "pl": "Maksymalny poziom głośności"
-              },
-              "value": 60
-            },
-            {
-              "id": "volumeMin",
-              "type": "number",
-              "label": {
-                "en": "Volume Min",
-                "de": "Lautstärke Min",
-                "fr": "Volume minimum",
-                "it": "Volume minimo",
-                "sv": "Lägsta volym",
-                "no": "Minimum volum",
-                "es": "Volumen mínimo",
-                "da": "Minimumsvolumen",
-                "pl": "Minimalny poziom głośności"
-              },
-              "value": 0
-            },
             {
               "id": "volumePercentage",
               "type": "checkbox",
@@ -2330,6 +2307,40 @@
                 "pl": "Użyj nowego zakresu głośności od 0 do 1 zamiast starego (domyślnie od 0 do 60). Dotyczy to również Flows."
               },
               "value": true
+            },
+            {
+              "id": "volumeMin",
+              "type": "number",
+              "label": {
+                "en": "Volume Min",
+                "nl": "Minimumvolume",
+                "de": "Lautstärke Min",
+                "fr": "Volume minimum",
+                "it": "Volume minimo",
+                "sv": "Lägsta volym",
+                "no": "Minimum volum",
+                "es": "Volumen mínimo",
+                "da": "Minimumsvolumen",
+                "pl": "Minimalny poziom głośności"
+              },
+              "value": 0
+            },
+            {
+              "id": "volumeMax",
+              "type": "number",
+              "label": {
+                "en": "Volume Max",
+                "nl": "Maximumvolume",
+                "de": "Lautstärke Max",
+                "fr": "Volume max",
+                "it": "Volume massimo",
+                "sv": "Volym Max",
+                "no": "Volum Max",
+                "es": "Volumen máximo",
+                "da": "Volumen max",
+                "pl": "Maksymalny poziom głośności"
+              },
+              "value": 60
             }
           ]
         }
