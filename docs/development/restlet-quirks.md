@@ -18,6 +18,8 @@ per-handler gating, per-endpoint failure isolation), see
   `Connection: close`. Serialise outgoing HTTPS requests through the mutex.
 - On Android-XTV (`os_type` starting with `MSAF_`), avoid HTTPS polling and
   the `/screenstate` probe, `notifyChange` on HTTP/1925 covers state updates.
+  The exception is one `/screenstate` read after power-on (at most three): a TV in
+  standby keeps saying "On", so `notifyChange` has no change to report.
 
 ## The bugs
 

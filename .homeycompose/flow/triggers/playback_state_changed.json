@@ -1,0 +1,129 @@
+{
+  "id": "playback_state_changed",
+  "highlight": true,
+  "title": {
+    "en": "Playback changed to ...",
+    "nl": "Afspelen veranderde naar ...",
+    "de": "Wiedergabe wechselte zu ...",
+    "fr": "La lecture est passée à ...",
+    "it": "La riproduzione è passata a ...",
+    "sv": "Uppspelningen ändrades till ...",
+    "no": "Avspillingen endret seg til ...",
+    "es": "La reproducción cambió a ...",
+    "da": "Afspilningen skiftede til ...",
+    "pl": "Odtwarzanie zmieniło się na ..."
+  },
+  "titleFormatted": {
+    "en": "Playback changed to [[state]]",
+    "nl": "Afspelen veranderde naar [[state]]",
+    "de": "Wiedergabe wechselte zu [[state]]",
+    "fr": "La lecture est passée à [[state]]",
+    "it": "La riproduzione è passata a [[state]]",
+    "sv": "Uppspelningen ändrades till [[state]]",
+    "no": "Avspillingen endret seg til [[state]]",
+    "es": "La reproducción cambió a [[state]]",
+    "da": "Afspilningen skiftede til [[state]]",
+    "pl": "Odtwarzanie zmieniło się na [[state]]"
+  },
+  "hint": {
+    "en": "Android TVs with 'Playback status over ADB' on in the device settings. Changes arrive within a few seconds.",
+    "nl": "Android-tv's met 'Afspeelstatus via ADB' aan in de apparaatinstellingen. Wijzigingen komen binnen enkele seconden door.",
+    "de": "Android-Fernseher mit aktiviertem 'Wiedergabestatus über ADB' in den Geräteeinstellungen. Änderungen kommen innerhalb weniger Sekunden an.",
+    "fr": "Téléviseurs Android avec « État de lecture via ADB » activé dans les paramètres de l'appareil. Les changements arrivent en quelques secondes.",
+    "it": "Televisori Android con 'Stato di riproduzione tramite ADB' attivo nelle impostazioni del dispositivo. Le modifiche arrivano entro pochi secondi.",
+    "sv": "Android-TV med 'Uppspelningsstatus via ADB' på i enhetsinställningarna. Ändringar kommer inom några sekunder.",
+    "no": "Android-TV-er med 'Avspillingsstatus via ADB' på i enhetsinnstillingene. Endringer kommer innen noen sekunder.",
+    "es": "Televisores Android con «Estado de reproducción por ADB» activado en los ajustes del dispositivo. Los cambios llegan en pocos segundos.",
+    "da": "Android-tv'er med 'Afspilningsstatus via ADB' slået til i enhedsindstillingerne. Ændringer kommer inden for få sekunder.",
+    "pl": "Telewizory z Androidem z włączonym 'Stan odtwarzania przez ADB' w ustawieniach urządzenia. Zmiany docierają w ciągu kilku sekund."
+  },
+  "tokens": [
+    {
+      "name": "app",
+      "type": "string",
+      "title": {
+        "en": "App (package)",
+        "nl": "App (pakket)",
+        "de": "App (Paket)",
+        "fr": "Application (paquet)",
+        "it": "App (pacchetto)",
+        "sv": "App (paket)",
+        "no": "App (pakke)",
+        "es": "Aplicación (paquete)",
+        "da": "App (pakke)",
+        "pl": "Aplikacja (pakiet)"
+      },
+      "example": "com.netflix.ninja"
+    }
+  ],
+  "args": [
+    {
+      "name": "device",
+      "type": "device",
+      "filter": "driver_id=philips-jointspace&capabilities=playback_state"
+    },
+    {
+      "name": "state",
+      "type": "dropdown",
+      "title": {
+        "en": "Playback",
+        "nl": "Afspelen",
+        "de": "Wiedergabe",
+        "fr": "Lecture",
+        "it": "Riproduzione",
+        "sv": "Uppspelning",
+        "no": "Avspilling",
+        "es": "Reproducción",
+        "da": "Afspilning",
+        "pl": "Odtwarzanie"
+      },
+      "values": [
+        {
+          "id": "playing",
+          "title": {
+            "en": "Playing",
+            "nl": "Speelt af",
+            "de": "Wiedergabe",
+            "fr": "Lecture",
+            "it": "In riproduzione",
+            "sv": "Spelar",
+            "no": "Spiller",
+            "es": "Reproduciendo",
+            "da": "Afspiller",
+            "pl": "Odtwarzanie"
+          }
+        },
+        {
+          "id": "paused",
+          "title": {
+            "en": "Paused",
+            "nl": "Gepauzeerd",
+            "de": "Pausiert",
+            "fr": "En pause",
+            "it": "In pausa",
+            "sv": "Pausad",
+            "no": "Pauset",
+            "es": "En pausa",
+            "da": "På pause",
+            "pl": "Wstrzymano"
+          }
+        },
+        {
+          "id": "stopped",
+          "title": {
+            "en": "Nothing playing",
+            "nl": "Speelt niets af",
+            "de": "Keine Wiedergabe",
+            "fr": "Aucune lecture",
+            "it": "Nessuna riproduzione",
+            "sv": "Inget spelas",
+            "no": "Ingenting spilles",
+            "es": "Nada en reproducción",
+            "da": "Intet afspilles",
+            "pl": "Nic nie jest odtwarzane"
+          }
+        }
+      ]
+    }
+  ]
+}

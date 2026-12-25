@@ -12,6 +12,7 @@
 
 * [Pairing](guides/pairing.md)
 * [Switching inputs](guides/switching-inputs.md)
+* [Playback status](guides/playback-status.md)
 
 ## Development
 

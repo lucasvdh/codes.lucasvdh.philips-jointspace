@@ -32,6 +32,7 @@ function deviceWith(store: Record<string, unknown>) {
     listeners: {} as Record<string, (value: unknown) => Promise<void>>,
     sent: [] as string[],
     inputSwitchedAt: 0,
+    deviceSettings: {},
     registeredListeners: new Set<string>(),
     api: {
       launchActivity: async (intent: { extras: { uri: string } }) => { device.sent.push(intent.extras.uri); },

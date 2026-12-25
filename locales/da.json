@@ -41,7 +41,12 @@
     "pairing_rejected": "Tv'et afviste parringsanmodningen (__reason__). Prøv igen. Hvis det bliver ved, så tag strømmen fra tv'et og opret en sag med denne besked.",
     "source_switch_unsupported": "Dette tv tillader ikke skift til __source__ via sit API.",
     "input_unknown": "Indgangen er ikke længere på tv'ets liste. Vælg en anden.",
-    "input_adb_failed": "Switching over ADB didn't work: __error__. Check that USB debugging is still on and that the TV trusts Homey (Scan inputs)."
+    "input_adb_failed": "Switching over ADB didn't work: __error__. Check that USB debugging is still on and that the TV trusts Homey (Scan inputs).",
+    "playback_android_only": "Only Android TVs can report playback over ADB.",
+    "playback_adb_untrusted": "Homey er endnu ikke forbundet til dette tv via ADB. Forbind først på appens indstillingsside (Inputs → Scan inputs), og slå derefter dette til igen.",
+    "playback_adb_off": "Fejlfinding er slået fra på tv'et. Slå USB-fejlfinding til i tv'ets udviklerindstillinger, og slå derefter dette til igen.",
+    "playback_adb_unreachable": "Tv'et svarede ikke via ADB. Tjek, at det er tændt, og prøv igen.",
+    "playback_adb_tls": "Dette tv tilbyder kun trådløs fejlfinding med parringskode, og det understøtter appen ikke."
   },
   "warning": {
     "tv_not_responding": "Tv'et svarer ikke. Det er normalt, når det er slukket eller på standby."

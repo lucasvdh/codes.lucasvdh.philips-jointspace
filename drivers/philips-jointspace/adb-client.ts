@@ -176,6 +176,8 @@ export interface AdbShellOptions {
   confirmTimeoutMs?: number;
   /** false: fail with "rejected" instead of asking the TV to trust a new key. */
   askToTrust?: boolean;
+  /** Streams the output of a command that runs until aborted; timeoutMs then also limits the silence in between. */
+  onOutput?: (text: string) => void;
   signal?: AbortSignal;
   connect?: (host: string, port: number) => Duplex;
 }
@@ -194,6 +196,7 @@ export function adbShell(options: AdbShellOptions): Promise<string> {
     const socket = (options.connect ?? defaultConnect)(host, port);
     const reader = new MessageReader();
     const output: Buffer[] = [];
+    const decoder = new TextDecoder("utf-8");
     let stage: AdbStage = "connecting";
     let signed = false;
     let remoteId: number | null = null;
@@ -258,7 +261,8 @@ export function adbShell(options: AdbShellOptions): Promise<string> {
         case A_WRTE:
           if (message.arg1 !== LOCAL_ID) return;
           remoteId = message.arg0;
-          output.push(Buffer.from(message.data));
+          if (options.onOutput) options.onOutput(decoder.decode(message.data, { stream: true }));
+          else output.push(Buffer.from(message.data));
           arm(timeoutMs, () => new AdbError("timeout", "The TV stopped sending the command's output."));
           send(A_OKAY, LOCAL_ID, remoteId);
           return;

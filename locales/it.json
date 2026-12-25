@@ -41,7 +41,12 @@
     "pairing_rejected": "Il televisore ha rifiutato la richiesta di associazione (__reason__). Riprova. Se continua a succedere, scollega il televisore dalla corrente e apri una segnalazione con questo messaggio.",
     "source_switch_unsupported": "Questo televisore non consente di passare a __source__ tramite la sua API.",
     "input_unknown": "Questo ingresso non è più nell'elenco del televisore. Scegline un altro.",
-    "input_adb_failed": "Switching over ADB didn't work: __error__. Check that USB debugging is still on and that the TV trusts Homey (Scan inputs)."
+    "input_adb_failed": "Switching over ADB didn't work: __error__. Check that USB debugging is still on and that the TV trusts Homey (Scan inputs).",
+    "playback_android_only": "Only Android TVs can report playback over ADB.",
+    "playback_adb_untrusted": "Homey non è ancora connesso a questo televisore tramite ADB. Connettiti prima nella pagina delle impostazioni dell'app (Inputs → Scan inputs), poi riattiva questa opzione.",
+    "playback_adb_off": "Il debug è disattivato sul televisore. Attiva il debug USB nelle opzioni sviluppatore del televisore, poi riattiva questa opzione.",
+    "playback_adb_unreachable": "Il televisore non ha risposto tramite ADB. Controlla che sia acceso e riprova.",
+    "playback_adb_tls": "Questo televisore offre solo il debug wireless con codice di accoppiamento, che l'app non supporta."
   },
   "warning": {
     "tv_not_responding": "Il televisore non risponde. È normale quando è spento o in standby."

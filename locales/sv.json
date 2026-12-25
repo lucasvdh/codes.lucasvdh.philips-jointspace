@@ -41,7 +41,12 @@
     "pairing_rejected": "TV:n avvisade parkopplingsbegäran (__reason__). Försök igen. Om det fortsätter, gör en strömcykel av TV:n och skapa ett ärende med detta meddelande.",
     "source_switch_unsupported": "Den här TV:n tillåter inte byte till __source__ via sitt API.",
     "input_unknown": "Ingången finns inte längre i TV:ns lista. Välj en annan.",
-    "input_adb_failed": "Switching over ADB didn't work: __error__. Check that USB debugging is still on and that the TV trusts Homey (Scan inputs)."
+    "input_adb_failed": "Switching over ADB didn't work: __error__. Check that USB debugging is still on and that the TV trusts Homey (Scan inputs).",
+    "playback_android_only": "Only Android TVs can report playback over ADB.",
+    "playback_adb_untrusted": "Homey är inte ansluten till den här TV:n via ADB ännu. Anslut först på appens inställningssida (Inputs → Scan inputs) och slå sedan på detta igen.",
+    "playback_adb_off": "Felsökning är avstängd på TV:n. Slå på USB-felsökning i TV:ns utvecklaralternativ och slå sedan på detta igen.",
+    "playback_adb_unreachable": "TV:n svarade inte via ADB. Kontrollera att den är på och försök igen.",
+    "playback_adb_tls": "Den här TV:n har bara trådlös felsökning med parkopplingskod, vilket appen inte stöder."
   },
   "warning": {
     "tv_not_responding": "TV:n svarar inte. Det är normalt när den är avstängd eller i viloläge."

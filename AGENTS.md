@@ -25,6 +25,7 @@ App-specific traps (keep this list current):
 - On `MSAF_` firmware HTTP/1925 only serves `/system` and `/notifychange`. Don't fall back to it when HTTPS fails.
 - A 200 doesn't prove the TV did anything: some Google TVs accept `activities/launch` and ignore it.
 - A muted TV reports volume 0. Keep the last volume, it's needed to unmute.
+- One failed request doesn't mean the TV is off, although `onoff` says so. The playback status only becomes "stopped" when the TV reports standby, or when the API and ADB are both silent.
 - `data.id` is the device identity and must not change. Ids from older versions have several formats; compare them through the helpers in `quirks.ts`.
 - `setSettings` and `setStoreValue` from the driver don't reach `onSettings`. After a Repair, call `applyRepair()`.
 - `setCapabilityOptions` is expensive; only call it when the options change.
