@@ -40,6 +40,7 @@
     "https_unavailable_for_pair": "Twój telewizor wymaga parowania przez HTTPS, ale usługa HTTPS nie odpowiada. To znany problem na niektórych wersjach oprogramowania Philips. Odłącz telewizor od prądu na 30 sekund, podłącz ponownie i spróbuj jeszcze raz.",
     "pairing_rejected": "Telewizor odrzucił żądanie parowania (__reason__). Spróbuj ponownie. Jeśli problem się powtarza, odłącz telewizor od zasilania i zgłoś problem z tą wiadomością.",
     "source_switch_unsupported": "Ten telewizor nie pozwala przełączyć na __source__ przez swoje API.",
+    "input_unknown": "Tego wejścia nie ma już na liście telewizora. Wybierz inne.",
     "input_adb_failed": "Switching over ADB didn't work: __error__. Check that USB debugging is still on and that the TV trusts Homey (Scan inputs)."
   },
   "warning": {

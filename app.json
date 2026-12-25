@@ -3522,6 +3522,101 @@
       "setable": true,
       "uiComponent": "toggle"
     },
+    "tv_input": {
+      "type": "enum",
+      "title": {
+        "en": "Input",
+        "nl": "Ingang",
+        "de": "Eingang",
+        "fr": "Entrée",
+        "it": "Ingresso",
+        "sv": "Ingång",
+        "no": "Inngang",
+        "es": "Entrada",
+        "da": "Indgang",
+        "pl": "Wejście"
+      },
+      "desc": {
+        "en": "The input to show. Android TVs don't report which input is on; there it shows the one last chosen in Homey.",
+        "nl": "De ingang die de tv toont. Android-tv's melden niet welke ingang aanstaat; daar zie je de laatst in Homey gekozen ingang.",
+        "de": "Der angezeigte Eingang. Android-Fernseher melden nicht, welcher Eingang aktiv ist; dort steht der zuletzt in Homey gewählte.",
+        "fr": "L'entrée affichée. Les téléviseurs Android n'indiquent pas quelle entrée est active ; c'est alors la dernière choisie dans Homey.",
+        "it": "L'ingresso mostrato. I televisori Android non indicano quale ingresso è attivo; in tal caso è l'ultimo scelto in Homey.",
+        "sv": "Ingången som visas. Android-TV anger inte vilken ingång som är aktiv; då visas den som senast valdes i Homey.",
+        "no": "Inngangen som vises. Android-TV-er oppgir ikke hvilken inngang som er aktiv; da vises den som sist ble valgt i Homey.",
+        "es": "La entrada que se muestra. Los televisores Android no indican qué entrada está activa; en ese caso es la última elegida en Homey.",
+        "da": "Den viste indgang. Android-tv oplyser ikke, hvilken indgang der er aktiv; så vises den, der sidst blev valgt i Homey.",
+        "pl": "Wyświetlane wejście. Telewizory z Androidem nie podają, które wejście jest aktywne; widać wtedy ostatnio wybrane w Homey."
+      },
+      "getable": true,
+      "setable": true,
+      "uiComponent": "picker",
+      "uiQuickAction": false,
+      "insights": false,
+      "icon": "assets/capabilities/source.svg",
+      "values": [
+        {
+          "id": "hdmi_1",
+          "title": {
+            "en": "HDMI 1",
+            "nl": "HDMI 1",
+            "de": "HDMI 1",
+            "fr": "HDMI 1",
+            "it": "HDMI 1",
+            "sv": "HDMI 1",
+            "no": "HDMI 1",
+            "es": "HDMI 1",
+            "da": "HDMI 1",
+            "pl": "HDMI 1"
+          }
+        },
+        {
+          "id": "hdmi_2",
+          "title": {
+            "en": "HDMI 2",
+            "nl": "HDMI 2",
+            "de": "HDMI 2",
+            "fr": "HDMI 2",
+            "it": "HDMI 2",
+            "sv": "HDMI 2",
+            "no": "HDMI 2",
+            "es": "HDMI 2",
+            "da": "HDMI 2",
+            "pl": "HDMI 2"
+          }
+        },
+        {
+          "id": "hdmi_3",
+          "title": {
+            "en": "HDMI 3",
+            "nl": "HDMI 3",
+            "de": "HDMI 3",
+            "fr": "HDMI 3",
+            "it": "HDMI 3",
+            "sv": "HDMI 3",
+            "no": "HDMI 3",
+            "es": "HDMI 3",
+            "da": "HDMI 3",
+            "pl": "HDMI 3"
+          }
+        },
+        {
+          "id": "hdmi_4",
+          "title": {
+            "en": "HDMI 4",
+            "nl": "HDMI 4",
+            "de": "HDMI 4",
+            "fr": "HDMI 4",
+            "it": "HDMI 4",
+            "sv": "HDMI 4",
+            "no": "HDMI 4",
+            "es": "HDMI 4",
+            "da": "HDMI 4",
+            "pl": "HDMI 4"
+          }
+        }
+      ]
+    },
     "watch_mode": {
       "type": "enum",
       "title": {
