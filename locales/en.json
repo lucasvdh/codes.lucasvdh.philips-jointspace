@@ -78,6 +78,7 @@
     "generate": "Generate report",
     "report_label": "Report",
     "copy": "Copy",
+    "report_ai": "Using an AI assistant? Give it the full report, not a summary.",
     "report_privacy": "Paste it into a new GitHub issue. It contains the TV's local IP, MAC address and serial number; edit them out if you prefer.",
     "new_issue": "Open a GitHub issue",
     "devices_title": "TVs",

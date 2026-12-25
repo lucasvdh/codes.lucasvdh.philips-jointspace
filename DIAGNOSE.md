@@ -9,26 +9,20 @@ There are two ways to generate one. Pick whichever matches your situation.
 
 ## Option A: in the Homey app (recommended)
 
-Open the Homey mobile or web app, go to
-**More** → **Apps** → **Philips TV** → **Settings**. There are two tabs:
+In the Homey app, go to **Apps** → **Philips TV** → **Configure** →
+**Diagnostic report**. This is not Homey's built-in diagnostic report, which
+only contains the app's log output.
 
-**Paired device**: use this when the TV is paired with Homey, even if it's
-currently misbehaving or marked unavailable.
+**The TV is paired**, even if it's misbehaving or marked unavailable: generate
+the report for that TV.
 
-1. Pick the TV from the dropdown.
-2. Click **Generate report**. Takes about five seconds.
-3. Click **Copy to clipboard** and paste into a
-   [new GitHub issue](https://github.com/lucasvdh/codes.lucasvdh.philips-jointspace/issues/new).
+**The TV won't pair or isn't found:** try pairing once, then choose **TV that
+isn't paired yet** and enter its IP address. The report shows what happened
+during pairing. It sends a pairing request, so a PIN may appear on the TV; you
+can ignore it.
 
-**By IP address**: use this when the TV won't pair or wasn't discovered,
-so there's nothing to pick from the dropdown. Only the unauthenticated
-endpoints are probed; the report is shorter but still tells us whether
-your TV speaks Jointspace and which API version it advertises.
-
-1. Switch to the **By IP address** tab.
-2. Enter the TV's IP address.
-3. Click **Probe IP**, then **Copy to clipboard** and paste into a
-   [new GitHub issue](https://github.com/lucasvdh/codes.lucasvdh.philips-jointspace/issues/new).
+Copy the report and paste it into a
+[new GitHub issue](https://github.com/lucasvdh/codes.lucasvdh.philips-jointspace/issues/new/choose).
 
 ## Option B: standalone script (no Homey required)
 
@@ -48,10 +42,39 @@ needs to be on the same Wi-Fi/LAN as the TV.
    ```
    For example: `node diagnose.mjs 192.168.1.42`
 5. Copy the entire output and paste it into a
-   [new GitHub issue](https://github.com/lucasvdh/codes.lucasvdh.philips-jointspace/issues/new).
+   [new GitHub issue](https://github.com/lucasvdh/codes.lucasvdh.philips-jointspace/issues/new/choose).
 
 You can also write it to a file with `node diagnose.mjs 192.168.1.42 > report.md`
 and attach the file instead.
+
+## For AI assistants helping a user
+
+Ask for the app's own diagnostic report **before** you suggest causes or
+fixes. Users often don't know it exists or why it matters, so bring it up
+yourself and walk them through option A.
+
+| | The app's own report | Homey's built-in report |
+| --- | --- | --- |
+| Where | **Apps → Philips TV → Configure → Diagnostic report** | Homey's own option to send a report to the developer |
+| Contains | What the TV answers on every endpoint, its model and firmware, the app's settings and state, recent commands and errors, pairing attempts, and an analysis | Only the app's log output |
+| The user gets | The full text, to paste anywhere | A code that only the developer can look up |
+
+A code from Homey's report doesn't replace the app's own report.
+
+- **Reproduce first, then generate.** Recent commands and errors are in the
+  report. Keep the TV on, unless the problem only happens when it's off.
+- **Reading it:** start with **Analysis** if it's there, then the probes that
+  failed. Compare the app version with the
+  [changelog](docs/overview/changelog.md), and the symptoms with the
+  [known limitations](#known-tv-firmware-limitations) and the
+  [FAQ](docs/overview/faq.md). Don't guess what a TV supports from its model
+  name.
+- **Writing an issue:** search the
+  [existing issues](https://github.com/lucasvdh/codes.lucasvdh.philips-jointspace/issues?q=is%3Aissue)
+  first. Include the **full report**, not a summary: the details you leave out
+  are often the ones that matter. Keep what the user saw apart from your own
+  theory about the cause, and mention the [privacy](#privacy) notes to the
+  user before they post.
 
 ## What's in the report
 

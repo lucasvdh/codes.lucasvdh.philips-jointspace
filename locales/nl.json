@@ -77,6 +77,7 @@
     "generate": "Rapport maken",
     "report_label": "Rapport",
     "copy": "Kopiëren",
+    "report_ai": "Gebruik je een AI-assistent? Geef die het volledige rapport, geen samenvatting.",
     "report_privacy": "Plak het in een nieuwe GitHub-issue. Het bevat het lokale IP-adres, MAC-adres en serienummer van de tv; haal die weg als je dat liever hebt.",
     "new_issue": "GitHub-issue openen",
     "devices_title": "Tv's",

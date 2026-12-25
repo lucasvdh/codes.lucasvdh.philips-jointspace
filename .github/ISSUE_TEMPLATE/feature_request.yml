@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest something the app could do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: request
+    attributes:
+      label: What would you like the app to do, and what for?
+    validations:
+      required: true
+  - type: input
+    id: tv
+    attributes:
+      label: TV model
+      placeholder: "55OLED706/12"
+  - type: textarea
+    id: report
+    attributes:
+      label: Diagnostic report
+      description: |
+        Optional, but it shows what your TV supports. In the Homey app: **Apps → Philips TV → Configure → Diagnostic report**. Paste the full report, not a summary.

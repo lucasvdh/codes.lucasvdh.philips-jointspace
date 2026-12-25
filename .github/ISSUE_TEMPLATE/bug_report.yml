@@ -1,0 +1,32 @@
+name: Bug report
+description: Something doesn't work, or the TV won't pair
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: If you can't reproduce it, describe when it happens.
+  - type: input
+    id: tv
+    attributes:
+      label: TV model
+      placeholder: "55OLED706/12"
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Diagnostic report
+      description: |
+        In the Homey app: **Apps → Philips TV → Configure → Diagnostic report**. If pairing fails, try it once and then choose **TV that isn't paired yet**. [More help](https://github.com/lucasvdh/codes.lucasvdh.philips-jointspace/blob/main/DIAGNOSE.md)
+
+        Paste the **full report**, not a summary. A code from Homey's own diagnostic report isn't enough: it doesn't show what the TV answered. You can remove the IP address, MAC address and serial number. If you can't make a report, say why.
+    validations:
+      required: true

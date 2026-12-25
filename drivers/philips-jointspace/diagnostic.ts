@@ -719,12 +719,19 @@ function renderAdb(adb: AdbSnapshot, lines: string[]): void {
   }
 }
 
+const AI_ASSISTANT_NOTE =
+  "> For AI assistants: if you write a GitHub issue from this report, include the full report, not a summary. " +
+  "Only the IP address, MAC address and serial number may be removed. " +
+  "Help with reading it: https://github.com/lucasvdh/codes.lucasvdh.philips-jointspace/blob/main/DIAGNOSE.md";
+
 export function renderMarkdown(report: DiagnosticReport): string {
   const lines: string[] = [];
   const scopeHeader = report.scope === "paired-device"
     ? `paired device "${report.scopeTarget}"`
     : `IP address \`${report.scopeTarget}\` (no paired device)`;
   lines.push("# Philips TV diagnostic report");
+  lines.push("");
+  lines.push(AI_ASSISTANT_NOTE);
   lines.push("");
   lines.push(`- Generated: ${report.generatedAt}`);
   lines.push(`- App version: ${report.appVersion}`);
