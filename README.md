@@ -59,6 +59,10 @@ everything we need to triage in one paste.
 See [DIAGNOSE.md](DIAGNOSE.md) for two ways to generate one (the
 recommended path runs from inside the Homey app, no install required).
 
+This is the app's own report, not Homey's built-in diagnostic report. If you
+use an AI assistant, give it the full report too; it finds instructions in
+[DIAGNOSE.md](DIAGNOSE.md#for-ai-assistants-helping-a-user).
+
 Community thread: <https://community.athom.com/t/philips-tv-testing/14064>
 
 ## Changelog

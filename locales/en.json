@@ -41,6 +41,7 @@
     "api_forbidden": "The TV was reached but refused the request (HTTP 403). The app already retried the version-prefixed API paths, so the TV is actively blocking access. It may be powered off, in a restricted or guest mode, or running firmware this app can't use. Try power-cycling the TV (unplug for 30 seconds), make sure it's fully on, then try again. If it keeps failing, check the pairing documentation.",
     "pairing_rejected": "The TV rejected the pairing request (__reason__). Please try again. If this keeps happening, power-cycle the TV and open an issue with this message.",
     "source_switch_unsupported": "This TV does not allow switching to __source__ via its API.",
+    "input_unknown": "This input isn't in the TV's list anymore. Choose another one.",
     "input_adb_failed": "Switching over ADB didn't work: __error__. Check that USB debugging is still on and that the TV trusts Homey (Scan inputs).",
     "playback_android_only": "Only Android TVs can report playback over ADB."
   },
@@ -79,6 +80,7 @@
     "generate": "Generate report",
     "report_label": "Report",
     "copy": "Copy",
+    "report_ai": "Using an AI assistant? Give it the full report, not a summary.",
     "report_privacy": "Paste it into a new GitHub issue. It contains the TV's local IP, MAC address and serial number; edit them out if you prefer.",
     "new_issue": "Open a GitHub issue",
     "devices_title": "TVs",

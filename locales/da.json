@@ -40,6 +40,7 @@
     "https_unavailable_for_pair": "Dit tv kræver parring via HTTPS, men HTTPS-tjenesten svarer ikke. Det er et kendt problem på nogle Philips-firmwares. Tag stikket ud af tv'et i 30 sekunder, sæt det i igen, og prøv igen.",
     "pairing_rejected": "Tv'et afviste parringsanmodningen (__reason__). Prøv igen. Hvis det bliver ved, så tag strømmen fra tv'et og opret en sag med denne besked.",
     "source_switch_unsupported": "Dette tv tillader ikke skift til __source__ via sit API.",
+    "input_unknown": "Indgangen er ikke længere på tv'ets liste. Vælg en anden.",
     "input_adb_failed": "Switching over ADB didn't work: __error__. Check that USB debugging is still on and that the TV trusts Homey (Scan inputs).",
     "playback_android_only": "Only Android TVs can report playback over ADB."
   },

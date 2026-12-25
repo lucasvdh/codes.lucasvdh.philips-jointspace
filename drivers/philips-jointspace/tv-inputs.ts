@@ -335,3 +335,29 @@ export function selectInputIntent(inputId: string): ApplicationIntent {
     extras: { uri: passthroughUri(inputId) },
   };
 }
+
+/** An input as a value of the tv_input capability. */
+export interface InputChoice {
+  value: string;
+  /** What selectInput takes: an Android input id or a /sources id. */
+  id: string;
+  label: string;
+  kind?: InputKind;
+}
+
+/** HDMI values follow the port, so they survive a scan that changes the input ids. */
+export function inputChoices(inputs: Array<Pick<TvInput, "id" | "label"> & Partial<TvInput>>): InputChoice[] {
+  const used = new Set<string>();
+  return inputs.map(({ id, label, kind, port }) => {
+    const base = kind === "hdmi" && port ? `hdmi_${port}` : id.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+    let value = base;
+    for (let n = 2; used.has(value); n++) value = `${base}_${n}`;
+    used.add(value);
+    return kind ? { value, id, label, kind } : { value, id, label };
+  });
+}
+
+/** Whether the TV can still be on this input, given what it reports about what it shows. */
+export function inputFitsWatchMode(kind: InputKind | undefined, mode: WatchMode): boolean {
+  return mode === (kind === "tuner" ? "tv" : "external");
+}

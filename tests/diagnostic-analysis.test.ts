@@ -115,6 +115,7 @@ test("renderMarkdown puts the analysis section in the report", () => {
   };
   const md = renderMarkdown(report);
   assert.match(md, /## Analysis/);
+  assert.ok(md.indexOf("For AI assistants: ") < md.indexOf("## Analysis"));
   assert.match(md, /control API is not running/);
   assert.match(md, /511 result\(s\) \(2 unique address\(es\)\)/);
 });

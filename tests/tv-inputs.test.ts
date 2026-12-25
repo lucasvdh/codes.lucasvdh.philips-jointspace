@@ -5,6 +5,9 @@ import * as path from "path";
 
 import {
   defaultHdmiInputId,
+  defaultInputs,
+  inputChoices,
+  inputFitsWatchMode,
   hdmiInputScheme,
   effectiveInputs,
   hdmiPortFromLabel,
@@ -224,4 +227,28 @@ test("each switching method builds its own PlayTv intent", () => {
   });
   assert.equal(isInputMethod("adb"), true);
   assert.equal(isInputMethod("other"), false);
+});
+
+test("input choices follow the HDMI port, so a scan keeps them", () => {
+  const values = (scheme: "tis" | "tvinput") => inputChoices(defaultInputs(scheme)).map((c) => c.value);
+  assert.deepEqual(values("tis"), ["hdmi_1", "hdmi_2", "hdmi_3", "hdmi_4"]);
+  assert.deepEqual(values("tvinput"), values("tis"));
+});
+
+test("input choices are unique, also for inputs without a port", () => {
+  const choices = inputChoices([
+    { id: "com.a/.Hdmi/HW5", label: "HDMI 1", kind: "hdmi", port: 1 },
+    { id: "com.b/.Hdmi/HW2", label: "HDMI 1 too", kind: "hdmi", port: 1 },
+    { id: "com.a/.Tuner/HW0", label: "TV", kind: "tuner" },
+    { id: "ypbpr", label: "Component" },
+  ]);
+  assert.deepEqual(choices.map((c) => c.value), ["hdmi_1", "hdmi_1_2", "com_a_tuner_hw0", "ypbpr"]);
+});
+
+test("an input fits what the TV reports it's showing", () => {
+  assert.equal(inputFitsWatchMode("hdmi", "external"), true);
+  assert.equal(inputFitsWatchMode("hdmi", "app"), false);
+  assert.equal(inputFitsWatchMode("hdmi", "tv"), false);
+  assert.equal(inputFitsWatchMode("tuner", "tv"), true);
+  assert.equal(inputFitsWatchMode("tuner", "external"), false);
 });

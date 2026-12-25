@@ -106,6 +106,12 @@ Newer Philips Google TVs (2023 and later) accept the request but don't switch: t
 
 If one works on your TV, please say so in [issue #105](https://github.com/lucasvdh/codes.lucasvdh.philips-jointspace/issues/105), with your TV's model.
 
+## On the device
+
+The device has an **Input** list, next to Ambilight and picture style. It offers the same inputs as the **Switch to input** card, with the names from the settings page.
+
+Android TVs don't report which input is on. The list shows the one last chosen in Homey, and is cleared when the TV goes to an app or switches off. If you change from one HDMI port to another with the remote, the list doesn't follow.
+
 ## Flow cards
 
 * **Switch to input** (action): switches to one of the TV's inputs. It lists the inputs from the settings page, or the TV's own sources on older TVs.

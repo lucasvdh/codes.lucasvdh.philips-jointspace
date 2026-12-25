@@ -11,12 +11,16 @@ import {
   effectiveInputs,
   hdmiInputScheme,
   hdmiPortFromLabel,
+  InputChoice,
+  inputChoices,
+  inputFitsWatchMode,
   InputList,
   inputIntent,
   InputMethod,
   isInputMethod,
   TvInput,
   watchMode,
+  WatchMode,
 } from "./tv-inputs";
 import {
   AmbiHueState,
@@ -35,7 +39,7 @@ import {
 import { ForbiddenError, NotFoundError } from "./errors";
 import { activityLog, commandScope, deviceScope } from "./activity-log";
 import { mergeMacs, resolveWakeInfo, sendMagicPackets, wakeUntilReachable } from "./wake";
-import { ambilightModeFromConfigPoll, featureCapabilityChanges, snapSliderValue } from "./capabilities";
+import { ambilightModeFromConfigPoll, featureCapabilityChanges, fromTvVolume, snapSliderValue, toTvVolume, volumeOptions, volumeScale } from "./capabilities";
 import {
   AMBILIGHT_OFF,
   availableOptions,
@@ -54,7 +58,7 @@ const INIT_OFF_FALLBACK_MS = 3_000;
 const WAKE_ATTEMPTS = 10;
 const WAKE_ATTEMPT_INTERVAL_MS = 2_000;
 const WAKE_PROBE_TIMEOUT_MS = 1_500;
-const DEFAULT_VOLUME_MAX = 60;
+const INPUT_SWITCH_GRACE_MS = 15_000;
 const SYSTEM_REPROBE_INTERVAL_MS = 60 * 60 * 1000;
 
 interface DeviceData {
@@ -70,6 +74,7 @@ interface DeviceSettings {
   port?: number;
   volumeMax?: number;
   volumeMin?: number;
+  volumePercentage?: boolean;
   adbPlayback?: boolean;
 }
 
@@ -163,6 +168,7 @@ const STORE_CURRENT_SOURCE_SUPPORTED = "currentSourceSupported";
 const STORE_SOFTWARE_VERSION = "softwareVersion";
 const STORE_CONTEXT_SUPPORTED = "contextSupported";
 const STORE_INPUTS = "inputs";
+const STORE_SOURCE_CHOICES = "sourceChoices";
 const STORE_INPUT_METHOD = "inputMethod";
 const STORE_CREDENTIALS = "credentials";
 const STORE_CANONICAL_ID = "canonicalId";
@@ -171,12 +177,14 @@ const STORE_WAKE_ON_LAN_ENABLED = "wakeOnLanEnabled";
 const STORE_MENU_CAPABILITIES = "menuCapabilities";
 // capability id -> whether /system says the TV has the feature (absent: unknown, keep)
 const STORE_FEATURE_CAPABILITIES = "featureCapabilities";
+const STORE_VOLUME_SCALE_CHOSEN = "volumeScaleChosen";
 // capability id -> the option list last applied with setCapabilityOptions
 const STORE_APPLIED_OPTIONS = "appliedCapabilityOptions";
 
 const CAPABILITY_SCREEN_ON = "screen_on";
 const CAPABILITY_CURRENT_SOURCE = "current_source";
 const CAPABILITY_WATCH_MODE = "watch_mode";
+const CAPABILITY_TV_INPUT = "tv_input";
 const CAPABILITY_PICTURE_STYLE = "picture_style";
 const CAPABILITY_AMBILIGHT_MODE = "ambilight_mode";
 const CAPABILITY_PLAYBACK_STATE = "playback_state";
@@ -189,6 +197,7 @@ const FEATURE_LISTENERS: Record<string, (device: PhilipsTvDevice, value: unknown
   ambihue_onoff: (device, value) => device.setAmbiHueFromCapability(value as boolean),
   key_toggle_ambilight: (device) => device.sendKeyFromCapability("key_toggle_ambilight"),
   key_record: (device) => device.sendKeyFromCapability("key_record"),
+  tv_input: (device, value) => device.setTvInput(value as string),
 };
 
 class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
@@ -217,6 +226,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
   private initOffFallback?: NodeJS.Timeout;
   private systemReprobeTimer?: NodeJS.Timeout;
   private wakeGeneration = 0;
+  private inputSwitchedAt = 0;
   private consecutivePollFailures = 0;
   private notRespondingWarningShown = false;
   private failureTriggeredRefresh = false;
@@ -260,9 +270,11 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     await this.applyScreenStateCapability();
     await this.applyCurrentSourceCapability();
     await this.applyWatchModeCapability();
+    await this.applyTvInputCapability();
     await this.applyFeatureCapabilities();
     await this.applyMenuCapabilities();
-    await this.setVolumeSliderBounds();
+    await this.keepVolumeScale();
+    await this.applyVolumeOptions();
 
     // If we don't hear from the TV within INIT_OFF_FALLBACK_MS, assume it's
     // off. Cleared by the first powerstate notification.
@@ -292,6 +304,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     await this.applyScreenStateCapability();
     await this.applyCurrentSourceCapability();
     await this.applyWatchModeCapability();
+    await this.applyTvInputCapability();
     await this.applyFeatureCapabilities();
     await this.applyMenuCapabilities();
     await this.applyPlaybackCapability();
@@ -336,6 +349,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
   }
 
   async onSettings({
+    oldSettings,
     newSettings,
     changedKeys,
   }: {
@@ -344,8 +358,14 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     changedKeys: string[];
   }): Promise<void> {
     this.deviceSettings = newSettings as unknown as DeviceSettings;
-    if (changedKeys.includes("volumeMax") || changedKeys.includes("volumeMin")) {
-      await this.setVolumeSliderBounds();
+    if (changedKeys.some((k) => k === "volumeMax" || k === "volumeMin" || k === "volumePercentage")) {
+      const value = this.getCapabilityValue("volume_set") as number | null;
+      await this.applyVolumeOptions();
+      if (value !== null) {
+        const tvVolume = toTvVolume(value, volumeScale(oldSettings));
+        await this.setCapabilityValue("volume_set", fromTvVolume(tvVolume, volumeScale(newSettings)))
+          .catch(this.error.bind(this));
+      }
     }
     if (changedKeys.some((k) => k === "ipAddress" || k === "port" || k === "secure" || k === "apiVersion")) {
       this.api.updateConfig(this.buildApiConfig());
@@ -377,6 +397,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     await this.applyScreenStateCapability();
     await this.applyCurrentSourceCapability();
     await this.applyWatchModeCapability();
+    await this.applyTvInputCapability();
     await this.applyFeatureCapabilities();
     await this.applyMenuCapabilities();
     await this.applyPlaybackCapability();
@@ -521,6 +542,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
       try {
         await this.api.setSource(label.toLowerCase().replace(/\s+/g, ""));
         this.logToReport(`Sent: source ${label} via /sources/current`);
+        this.showInput(this.inputChoices().find((c) => c.label.toLowerCase() === label.toLowerCase()));
         return;
       } catch (err) {
         this.log(`/sources/current failed for ${label}:`, (err as Error).message);
@@ -532,6 +554,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
       const inputId = input?.id ?? defaultHdmiInputId(port, this.hdmiScheme());
       try {
         await this.switchAndroidInput(inputId, label);
+        this.showInput(this.inputChoices().find((c) => c.id === inputId));
         return;
       } catch (err) {
         this.log(`Selecting ${inputId} failed:`, (err as Error).message);
@@ -567,6 +590,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
   async setInputList(list: InputList | null): Promise<void> {
     await this.setStoreValue(STORE_INPUTS, list ? { ...list, updatedAt: new Date().toISOString() } : null);
     this.logToReport(list ? `Inputs saved (${list.origin}): ${list.inputs.map((i) => i.label).join(", ")}` : "Inputs reset to the derived HDMI 1-4");
+    await this.applyTvInputCapability();
   }
 
   /** For the "Switch to input" card: the input list on Android TVs, /sources on the others. */
@@ -584,6 +608,11 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
 
   /** From the "Switch to input" card and the settings page's test button. */
   async selectInput(input: Pick<TvInput, "id" | "label">, method?: InputMethod): Promise<void> {
+    await this.sendInput(input, method);
+    this.showInput(this.inputChoices().find((c) => c.id === input.id || c.label === input.label));
+  }
+
+  private async sendInput(input: Pick<TvInput, "id" | "label">, method?: InputMethod): Promise<void> {
     if (!this.isAndroidTv()) {
       // A /sources id ("hdmi1") or an input label ("HDMI 1").
       if (/^[\w-]+$/.test(input.id)) {
@@ -595,6 +624,70 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
       return;
     }
     await this.switchAndroidInput(input.id, input.label, method);
+  }
+
+  async setTvInput(value: string): Promise<void> {
+    const choice = this.inputChoices().find((c) => c.value === value);
+    if (!choice) throw new Error(this.homey.__("error.input_unknown"));
+    await this.selectInput(choice);
+  }
+
+  private inputChoices(): InputChoice[] {
+    if (this.isAndroidTv()) return inputChoices(this.getInputList().inputs);
+    if (this.getStoreValue(STORE_CURRENT_SOURCE_SUPPORTED) !== true) return [];
+    return (this.getStoreValue(STORE_SOURCE_CHOICES) as InputChoice[] | null) ?? [];
+  }
+
+  private showInput(choice: InputChoice | undefined): void {
+    this.inputSwitchedAt = Date.now();
+    this.setTvInputValue(choice?.value ?? null);
+  }
+
+  private setTvInputValue(value: string | null): void {
+    if (!this.hasCapability(CAPABILITY_TV_INPUT) || this.getCapabilityValue(CAPABILITY_TV_INPUT) === value) return;
+    this.setCapabilityValue(CAPABILITY_TV_INPUT, value).catch(this.error.bind(this));
+  }
+
+  /** Keeps the list of sources, so the device still has its choices when the TV is off. */
+  private async readSourceChoices(): Promise<void> {
+    if (this.isAndroidTv() || this.getStoreValue(STORE_CURRENT_SOURCE_SUPPORTED) !== true) return;
+    try {
+      const sources = Object.entries(await this.api.getSources()).map(([id, source]) => ({ id, label: source?.name || id }));
+      if (sources.length > 0) await this.setStoreValue(STORE_SOURCE_CHOICES, inputChoices(sources));
+    } catch (err) {
+      this.log("Listing /sources failed:", (err as Error).message);
+    }
+  }
+
+  private async forgetAppliedOptions(capabilityId: string): Promise<void> {
+    const { [capabilityId]: _, ...applied } = (this.getStoreValue(STORE_APPLIED_OPTIONS) as Record<string, string> | null) ?? {};
+    await this.setStoreValue(STORE_APPLIED_OPTIONS, applied);
+  }
+
+  private async applyTvInputCapability(): Promise<void> {
+    const choices = this.inputChoices();
+    if (choices.length === 0) {
+      if (this.hasCapability(CAPABILITY_TV_INPUT)) {
+        await this.removeCapability(CAPABILITY_TV_INPUT).catch((err: Error) =>
+          this.error(`removeCapability(${CAPABILITY_TV_INPUT}) failed:`, err),
+        );
+        this.registeredListeners.delete(CAPABILITY_TV_INPUT);
+      }
+      return;
+    }
+    if (!this.hasCapability(CAPABILITY_TV_INPUT)) {
+      try {
+        await this.addCapability(CAPABILITY_TV_INPUT);
+        await this.forgetAppliedOptions(CAPABILITY_TV_INPUT);
+      } catch (err) {
+        this.error(`addCapability(${CAPABILITY_TV_INPUT}) failed:`, err);
+        return;
+      }
+    }
+    this.registerFeatureListeners();
+    const current = this.getCapabilityValue(CAPABILITY_TV_INPUT) as string | null;
+    if (current !== null && !choices.some((c) => c.value === current)) this.setTvInputValue(null);
+    await this.applyCapabilityValues(CAPABILITY_TV_INPUT, choices.map((c) => ({ id: c.value, title: { en: c.label } })));
   }
 
   getInputMethod(): InputMethod {
@@ -792,6 +885,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
       if (!on && this.hasCapability(CAPABILITY_WATCH_MODE) && this.getCapabilityValue(CAPABILITY_WATCH_MODE) !== null) {
         this.setCapabilityValue(CAPABILITY_WATCH_MODE, null).catch(this.error.bind(this));
       }
+      if (!on) this.setTvInputValue(null);
       if (!on && this.getCapabilityValue("current_application") !== null) {
         this.setCapabilityValue("current_application", null).catch(this.error.bind(this));
       }
@@ -805,6 +899,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
   handleAudioChange(source: StateChangeSource, state: AudioData): void {
     const muted = state.muted === true;
     const currentVolume = this.getCapabilityValue("volume_set") as number | null;
+    const volume = fromTvVolume(state.current, volumeScale(this.deviceSettings));
     const powerOn = this.getCapabilityValue("onoff") as boolean | null;
 
     if (this.getCapabilityValue("volume_mute") !== muted) {
@@ -818,9 +913,9 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     // system) change the reported volume independently. powerOn === null
     // means "not yet observed" (first poll before notify lands), so we
     // accept the update there instead of dropping it.
-    if (!muted && powerOn !== false && currentVolume !== state.current) {
-      this.log(`Volume ${currentVolume} -> ${state.current} (${source})`);
-      this.setCapabilityValue("volume_set", state.current).catch(this.error.bind(this));
+    if (!muted && powerOn !== false && currentVolume !== volume) {
+      this.log(`Volume ${currentVolume} -> ${volume} (TV: ${state.current}, ${source})`);
+      this.setCapabilityValue("volume_set", volume).catch(this.error.bind(this));
     }
   }
 
@@ -948,6 +1043,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
   handleContextChange(source: StateChangeSource, state: TvContext): void {
     if (!this.hasCapability(CAPABILITY_WATCH_MODE)) return;
     const mode = watchMode(state);
+    if (mode !== null) this.syncInputWithWatchMode(mode);
     if (mode === null || this.getCapabilityValue(CAPABILITY_WATCH_MODE) === mode) return;
     this.logToReport(`Watching -> ${mode} (${source})`);
     this.setCapabilityValue(CAPABILITY_WATCH_MODE, mode).catch(this.error.bind(this));
@@ -956,9 +1052,21 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
       .catch(this.error.bind(this));
   }
 
+  private syncInputWithWatchMode(mode: WatchMode): void {
+    // The TV needs a moment to switch, and until then still reports what it showed before.
+    if (Date.now() - this.inputSwitchedAt < INPUT_SWITCH_GRACE_MS) return;
+    const choices = this.inputChoices();
+    const shown = this.hasCapability(CAPABILITY_TV_INPUT) ? this.getCapabilityValue(CAPABILITY_TV_INPUT) : null;
+    const current = choices.find((c) => c.value === shown);
+    if (current && inputFitsWatchMode(current.kind, mode)) return;
+    const tuners = mode === "tv" ? choices.filter((c) => c.kind === "tuner") : [];
+    this.setTvInputValue(tuners.length === 1 ? tuners[0].value : null);
+  }
+
   handleCurrentSourceChange(source: StateChangeSource, state: CurrentSource): void {
     if (!this.hasCapability("current_source")) return;
     const id = state?.id ?? null;
+    if (!this.isAndroidTv()) this.setTvInputValue(this.inputChoices().find((c) => c.id === id)?.value ?? null);
     const previous = this.getCapabilityValue("current_source") as string | null;
     if (previous === id) return;
     this.log(`Source ${previous ?? "?"} -> ${id ?? "unknown"} (${source})`);
@@ -1161,6 +1269,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
 
       await this.probeScreenStateSupport();
       await this.probeCurrentSourceSupport();
+      await this.readSourceChoices();
       await this.probeContextSupport(osType);
       await this.probeMenuCapabilities();
 
@@ -1189,6 +1298,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
         .then(() => this.applyScreenStateCapability())
         .then(() => this.applyCurrentSourceCapability())
         .then(() => this.applyWatchModeCapability())
+        .then(() => this.applyTvInputCapability())
         .finally(() => this.scheduleSystemReprobe());
     }, SYSTEM_REPROBE_INTERVAL_MS);
   }
@@ -1566,7 +1676,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
   private async applyInitialCapabilityValues(capabilityId: string, options: MenuOption[]): Promise<void> {
     const applied = (this.getStoreValue(STORE_APPLIED_OPTIONS) as Record<string, string> | null) ?? {};
     if (applied[capabilityId]) return;
-    await this.applyCapabilityValues(capabilityId, options);
+    await this.applyMenuOptionValues(capabilityId, options);
   }
 
   private async applyAvailableOptions(menu: MenuCapabilities, values: MenuCurrentResponse): Promise<void> {
@@ -1579,21 +1689,24 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
       if (!options) continue;
       const available = availableOptions(options, values);
       for (const o of options) if (!available.includes(o)) unavailable.add(`${capabilityId}:${o.id}`);
-      if (available.length > 0) await this.applyCapabilityValues(capabilityId, available);
+      if (available.length > 0) await this.applyMenuOptionValues(capabilityId, available);
     }
     this.unavailableMenuOptions = unavailable;
   }
 
   /** Limits an enum capability to the options this TV offers. setCapabilityOptions is expensive, so only on change. */
-  private async applyCapabilityValues(capabilityId: string, options: MenuOption[]): Promise<void> {
-    const values = options.map((o) => ({ id: o.id, title: this.capabilityValueTitle(capabilityId, o) }));
+  private async applyMenuOptionValues(capabilityId: string, options: MenuOption[]): Promise<void> {
+    await this.applyCapabilityValues(capabilityId, options.map((o) => ({ id: o.id, title: this.capabilityValueTitle(capabilityId, o) })));
+  }
+
+  private async applyCapabilityValues(capabilityId: string, values: Array<{ id: string; title: Record<string, string> }>): Promise<void> {
     const applied = (this.getStoreValue(STORE_APPLIED_OPTIONS) as Record<string, string> | null) ?? {};
     const signature = JSON.stringify(values);
     if (applied[capabilityId] === signature) return;
     try {
       await this.setCapabilityOptions(capabilityId, { values });
       await this.setStoreValue(STORE_APPLIED_OPTIONS, { ...applied, [capabilityId]: signature });
-      this.log(`${capabilityId} options: ${options.map((o) => o.id).join(", ")}`);
+      this.log(`${capabilityId} options: ${values.map((v) => v.id).join(", ")}`);
     } catch (err) {
       this.error(`setCapabilityOptions(${capabilityId}) failed:`, err);
     }
@@ -1727,33 +1840,35 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     this.registerCapabilityListener("volume_up", () => this.sendKey("VolumeUp"));
     this.registerCapabilityListener("volume_down", () => this.sendKey("VolumeDown"));
     this.registerCapabilityListener("volume_mute", async (value: boolean) => {
-      const fallback = Math.round(this.getVolumeMax() / 2);
-      const currentVolume = (this.getCapabilityValue("volume_set") as number | null) ?? fallback;
+      const scale = volumeScale(this.deviceSettings);
+      const volume = this.getCapabilityValue("volume_set") as number | null;
+      const tvVolume = volume === null ? Math.round(scale.max / 2) : toTvVolume(volume, scale);
       try {
-        await this.api.setVolume(currentVolume, value);
+        await this.api.setVolume(tvVolume, value);
         this.logToReport(`Sent: mute ${value ? "on" : "off"}`);
       } catch (err) {
         this.error(`volume_mute(${value}) failed`, err);
         throw err;
       }
     });
-    this.registerCapabilityListener("volume_set", (value: number) => {
-      const clamped = Math.min(Math.max(Math.round(value), 0), this.getVolumeMax());
-      return this.setVolume(clamped);
-    });
+    this.registerCapabilityListener("volume_set", (value: number) =>
+      this.setVolume(toTvVolume(value, volumeScale(this.deviceSettings))),
+    );
   }
 
-  private async setVolumeSliderBounds(): Promise<void> {
-    await this.setCapabilityOptions("volume_set", {
-      min: this.deviceSettings.volumeMin ?? 0,
-      max: this.getVolumeMax(),
-      step: 1,
-    });
+  /** TVs paired before 3.10.3 stay on the TV's own scale, so their Flows keep working (#124). */
+  private async keepVolumeScale(): Promise<void> {
+    if (this.getStoreValue(STORE_VOLUME_SCALE_CHOSEN)) return;
+    const options = this.getCapabilityOptions("volume_set") as { max?: number } | undefined;
+    if (options?.max !== undefined) {
+      await this.setSettings({ volumePercentage: false });
+      this.deviceSettings = { ...this.deviceSettings, volumePercentage: false };
+    }
+    await this.setStoreValue(STORE_VOLUME_SCALE_CHOSEN, true);
   }
 
-  private getVolumeMax(): number {
-    const raw = Number(this.deviceSettings.volumeMax);
-    return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_VOLUME_MAX;
+  private async applyVolumeOptions(): Promise<void> {
+    await this.setCapabilityOptions("volume_set", volumeOptions(volumeScale(this.deviceSettings)));
   }
 
   private async onCapabilityOnOffSet(value: boolean): Promise<void> {

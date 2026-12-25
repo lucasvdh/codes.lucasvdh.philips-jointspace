@@ -101,4 +101,6 @@ Make a diagnostic report under **Apps → Philips TV → Configure → Diagnosti
 * **TV not paired yet?** Try pairing once, then choose **TV that isn't paired yet** and enter its IP address. The report shows what happened during pairing. It sends a pairing request, so a PIN may appear on the TV; you can ignore it.
 * **Android TV?** If Homey is connected over ADB, the report also includes the TV's Android details: model, Android version, its inputs and the app on screen. You can connect from the report page, under **Android details (ADB)**.
 
+Paste the full report, not a summary. This is the app's own report; Homey's built-in diagnostic report only contains the app's log output and doesn't show what the TV answered. If you use an AI assistant to find the problem or write the issue, give it the full report and have it include the report unchanged.
+
 The report leaves out passwords and other credentials. It does contain the TV's IP address, MAC address and serial number; remove them if you prefer.

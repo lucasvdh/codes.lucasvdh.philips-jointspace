@@ -40,6 +40,7 @@
     "https_unavailable_for_pair": "Votre téléviseur nécessite un couplage via HTTPS, mais son service HTTPS ne répond pas. C'est un problème connu sur certains firmwares Philips. Débranchez le téléviseur pendant 30 secondes, rebranchez-le et réessayez.",
     "pairing_rejected": "Le téléviseur a refusé la demande d'appairage (__reason__). Veuillez réessayer. Si cela se reproduit, débranchez le téléviseur puis ouvrez un ticket avec ce message.",
     "source_switch_unsupported": "Ce téléviseur ne permet pas de basculer vers __source__ via son API.",
+    "input_unknown": "Cette entrée ne figure plus dans la liste du téléviseur. Choisissez-en une autre.",
     "input_adb_failed": "Switching over ADB didn't work: __error__. Check that USB debugging is still on and that the TV trusts Homey (Scan inputs).",
     "playback_android_only": "Only Android TVs can report playback over ADB."
   },
