@@ -41,6 +41,15 @@ export function osSupportsGoogleAssistant(osType: string | null): boolean {
   return osType !== "Linux";
 }
 
+// Some Android TVs answer 200 to Next and Previous but don't have those keys (TPM171E logs "Invalid Key"). Spotify
+// skips on the channel keys as well; YouTube doesn't.
+export function skipKeys(tv: { osType: string | null; app: string | null; watchMode: string | null }): { next: string; previous: string } {
+  const spotifyInFront = tv.app === "Spotify" && (tv.watchMode === null || tv.watchMode === "app");
+  return tv.osType?.startsWith("MSAF_") && spotifyInFront
+    ? { next: "ChannelStepUp", previous: "ChannelStepDown" }
+    : { next: "Next", previous: "Previous" };
+}
+
 /**
  * How often the state poller should run a full HTTPS poll cycle.
  *

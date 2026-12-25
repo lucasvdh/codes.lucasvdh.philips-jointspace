@@ -5,7 +5,7 @@ import Homey from "homey";
 import { JointspaceApi } from "./jointspace-api";
 import { StatePoller, StateChangeListener, StateChangeSource } from "./state-poller";
 import { AmbilightConfigurations, ambilightModeFromConfiguration, AmbilightModeKey } from "./enums";
-import { decryptSystemField, extractCanonicalId, extractSystemMetadata, featureCapabilities, isUnstableCanonicalId, extractTransportConfig, osHasAmbilightModeQuirk, osPollIntervalMs, osRequiresHttpsForAuthenticatedEndpoints, osSupportsGoogleAssistant } from "./quirks";
+import { decryptSystemField, extractCanonicalId, extractSystemMetadata, featureCapabilities, isUnstableCanonicalId, extractTransportConfig, osHasAmbilightModeQuirk, osPollIntervalMs, osRequiresHttpsForAuthenticatedEndpoints, osSupportsGoogleAssistant, skipKeys } from "./quirks";
 import {
   defaultHdmiInputId,
   effectiveInputs,
@@ -1709,6 +1709,14 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     }
   }
 
+  private skipKeys(): { next: string; previous: string } {
+    return skipKeys({
+      osType: this.getStoreValue(STORE_OS_TYPE) as string | null,
+      app: this.getCapabilityValue("current_application") as string | null,
+      watchMode: this.getCapabilityValue(CAPABILITY_WATCH_MODE) as string | null,
+    });
+  }
+
   private registerCapabilityListeners(): void {
     this.registerMultipleCapabilityListener(
       Object.keys(KEY_CAPABILITY_TO_TV_KEY).filter((c) => !(c in FEATURE_LISTENERS)),
@@ -1723,8 +1731,8 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
 
     this.registerCapabilityListener("onoff", (value: boolean) => this.onCapabilityOnOffSet(value));
     this.registerFeatureListeners();
-    this.registerCapabilityListener("speaker_next", () => this.sendKey("Next"));
-    this.registerCapabilityListener("speaker_prev", () => this.sendKey("Previous"));
+    this.registerCapabilityListener("speaker_next", () => this.sendKey(this.skipKeys().next));
+    this.registerCapabilityListener("speaker_prev", () => this.sendKey(this.skipKeys().previous));
     this.registerCapabilityListener("volume_up", () => this.sendKey("VolumeUp"));
     this.registerCapabilityListener("volume_down", () => this.sendKey("VolumeDown"));
     this.registerCapabilityListener("volume_mute", async (value: boolean) => {

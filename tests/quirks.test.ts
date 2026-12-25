@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { extractPairingType, extractTransportConfig } from "../drivers/philips-jointspace/quirks";
+import { extractPairingType, extractTransportConfig, skipKeys } from "../drivers/philips-jointspace/quirks";
 import type { SystemInfo } from "../drivers/philips-jointspace/types";
 
 function system(major: number, secured?: boolean, pairingType?: string): SystemInfo {
@@ -43,4 +43,18 @@ test("extractPairingType reads digest_auth_pairing and ignores empty values", ()
   assert.equal(extractPairingType(system(6, true, "digest_auth_pairing")), "digest_auth_pairing");
   assert.equal(extractPairingType(system(6, true, "")), null);
   assert.equal(extractPairingType(system(6, true)), null);
+});
+
+const spotify = { osType: "MSAF_2017_O", app: "Spotify", watchMode: "app" };
+
+test("next and previous skip in Spotify with the channel keys", () => {
+  const channelKeys = { next: "ChannelStepUp", previous: "ChannelStepDown" };
+  assert.deepEqual(skipKeys(spotify), channelKeys);
+  assert.deepEqual(skipKeys({ ...spotify, watchMode: null }), channelKeys);
+});
+
+test("next and previous never change the channel, and stay as they are elsewhere", () => {
+  for (const other of [{ watchMode: "tv" }, { watchMode: "external" }, { app: "YouTube" }, { app: null }, { osType: "Linux" }, { osType: null }]) {
+    assert.deepEqual(skipKeys({ ...spotify, ...other }), { next: "Next", previous: "Previous" });
+  }
 });
