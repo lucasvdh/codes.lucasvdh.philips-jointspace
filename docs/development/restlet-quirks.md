@@ -87,6 +87,21 @@ from a dead HTTPS server to HTTP/1925, turning 20 s timeouts into
 keeps `secure: true, port: 1926` even when HTTPS is unresponsive, so the
 user sees an honest "TV unreachable" instead of confusing 404s.
 
+### 4. Titan OS: no `powerstate`, and the API stays up in standby
+
+`GET /6/powerstate` returns 404 on these non-Android TVs, and the API keeps
+answering in standby, so "reachable" doesn't mean "on". Their Cast receiver
+(TCP 8009) only runs while the TV is on, so `cast-power.ts` uses that port.
+It comes up 15-30 s after Wake-on-LAN and goes down about 11 s after standby.
+Some TVs never open it (a 43PUS8909 refused it while on), so a closed port only
+counts as "off" once it has been seen open (`castSeen` in the device store).
+
+Turning off uses the `Standby` key. That is the remote's power key, so it can
+wake a TV that is already off.
+
+Source: [ha-philips-titanos](https://github.com/ksooo/ha-philips-titanos),
+tested on a 43PUS8400/12.
+
 ## Diagnostic tools
 
 ### Verbose request / poll logging

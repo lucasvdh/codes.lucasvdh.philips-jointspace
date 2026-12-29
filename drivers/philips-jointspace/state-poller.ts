@@ -24,6 +24,8 @@ export interface StateChangeListener {
   handleScreenStateChange(source: StateChangeSource, state: ScreenState): void;
   handleCurrentSourceChange(source: StateChangeSource, state: CurrentSource): void;
   handleContextChange?(source: StateChangeSource, state: TvContext): void;
+  // Power state for TVs without a powerstate endpoint; null when unknown.
+  readPowerState?(): Promise<PowerState | null>;
   // Settings menu nodes behind dynamic capabilities (picture style, Ambilight style); empty to skip.
   menuNodesToPoll?(): number[];
   handleMenuValues?(source: StateChangeSource, values: MenuCurrentResponse): void;
@@ -223,7 +225,7 @@ export class StatePoller {
       { name: "audio/volume",                   run: () => this.api.getAudioData(),     apply: (v) => this.listener.handleAudioChange("poll", v as AudioData) },
       { name: "HueLamp/power",                  run: () => this.api.getAmbiHue(),       apply: (v) => this.listener.handleAmbiHueChange("poll", v as AmbiHueState), gateCapability: "ambihue_onoff" },
       { name: "ambilight/currentconfiguration", run: () => this.api.getAmbilight(),     apply: (v) => this.listener.handleAmbilightChange("poll", v as AmbilightConfiguration), gateCapability: "ambilight_onoff" },
-      { name: "powerstate",                     run: () => this.api.getPowerState(),    apply: (v) => this.listener.handlePowerStateChange("poll", v as PowerState) },
+      { name: "powerstate",                     run: () => this.listener.readPowerState?.() ?? this.api.getPowerState(), apply: (v) => { if (v) this.listener.handlePowerStateChange("poll", v as PowerState); } },
       { name: "sources/current",                run: () => this.api.getCurrentSource(), apply: (v) => this.listener.handleCurrentSourceChange("poll", v as CurrentSource), gateCapability: "current_source" },
       { name: "context",                        run: () => this.api.getContext(),       apply: (v) => this.listener.handleContextChange?.("poll", v as TvContext), gateCapability: "watch_mode"    },
     ];
