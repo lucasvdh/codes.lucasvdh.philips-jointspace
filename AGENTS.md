@@ -24,6 +24,7 @@ App-specific traps (keep this list current):
 - **Read `docs/development/poller-design.md` before changing `state-poller.ts` or a `handle…Change` method.** `notifyChange` misses most state changes, so polling stays on. An idle long-poll that ends in a connection reset is normal.
 - On `MSAF_` firmware HTTP/1925 only serves `/system` and `/notifychange`. Don't fall back to it when HTTPS fails.
 - A 200 doesn't prove the TV did anything: some Google TVs accept `activities/launch` and ignore it.
+- Titan OS TVs have no `powerstate` (404) and answer the API in standby. `cast-power.ts` reads their power state from the Cast port.
 - A muted TV reports volume 0. Keep the last volume, it's needed to unmute.
 - `data.id` is the device identity and must not change. Ids from older versions have several formats; compare them through the helpers in `quirks.ts`.
 - `setSettings` and `setStoreValue` from the driver don't reach `onSettings`. After a Repair, call `applyRepair()`.
@@ -60,7 +61,7 @@ App-specific traps (keep this list current):
 | Differences per firmware | `quirks.ts` |
 | Optional capabilities, the TV's settings menu | `capabilities.ts`, `menu.ts` |
 | Inputs and ADB | `tv-inputs.ts`, `input-scan.ts`, `adb-*.ts` |
-| Wake-on-LAN | `wake.ts` |
+| Wake-on-LAN, power state without `powerstate` | `wake.ts`, `cast-power.ts` |
 | Diagnostic report | `diagnostic.ts`, `diagnostic-analysis.ts`, `activity-log.ts` |
 | Flow card listeners | `app.ts` |
 | Settings page and its API | `settings/index.html`, `api.ts`, `locales/*.json` |

@@ -38,6 +38,7 @@ import {
 } from "./types";
 import { ForbiddenError, NotFoundError } from "./errors";
 import { activityLog, commandScope, deviceScope } from "./activity-log";
+import { CastPower, isCastPortOpen } from "./cast-power";
 import { mergeMacs, resolveWakeInfo, sendMagicPackets, wakeUntilReachable } from "./wake";
 import { ambilightModeFromConfigPoll, featureCapabilityChanges, fromTvVolume, snapSliderValue, toTvVolume, volumeOptions, volumeScale } from "./capabilities";
 import {
@@ -56,6 +57,8 @@ import {
 const CAPABILITY_DEBOUNCE_MS = 100;
 const INIT_OFF_FALLBACK_MS = 3_000;
 const WAKE_ATTEMPTS = 10;
+// Cast comes up later than the API does.
+const WAKE_ATTEMPTS_CAST = 20;
 const WAKE_ATTEMPT_INTERVAL_MS = 2_000;
 const WAKE_PROBE_TIMEOUT_MS = 1_500;
 const INPUT_SWITCH_GRACE_MS = 15_000;
@@ -158,6 +161,7 @@ const NEW_CAPABILITIES = ["current_application"] as const;
 const REMOVED_CAPABILITIES = ["speaker_playing"] as const;
 
 const STORE_OS_TYPE = "osType";
+const STORE_CAST_SEEN = "castSeen";
 const STORE_NOTIFY_CHANGE_SUPPORTED = "notifyChangeSupported";
 const STORE_PAIRING_TYPE = "pairingType";
 const STORE_LAST_AMBILIGHT_MODE = "lastSetAmbilightMode";
@@ -220,6 +224,14 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
   private initOffFallback?: NodeJS.Timeout;
   private systemReprobeTimer?: NodeJS.Timeout;
   private wakeGeneration = 0;
+  private readonly castPower = new CastPower({
+    getPowerState: (timeoutMs) => this.api.getPowerState(timeoutMs),
+    isCastOpen: () => isCastPortOpen(this.deviceSettings.ipAddress),
+    // Android TVs have powerstate; TVs before API 6 have no Cast.
+    canUseCast: () => !this.isAndroidTv() && Number(this.deviceSettings.apiVersion) >= 6,
+    wasCastSeen: () => this.getStoreValue(STORE_CAST_SEEN) === true,
+    markCastSeen: () => void this.setStoreValue(STORE_CAST_SEEN, true).catch(this.error.bind(this)),
+  });
   private inputSwitchedAt = 0;
   private consecutivePollFailures = 0;
   private notRespondingWarningShown = false;
@@ -846,6 +858,10 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
   }
 
   // --- StateChangeListener implementation --------------------------------
+
+  readPowerState(): Promise<PowerState | null> {
+    return this.castPower.read();
+  }
 
   handlePowerStateChange(source: StateChangeSource, state: PowerState): void {
     if (this.initOffFallback) {
@@ -1769,6 +1785,7 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
       return;
     }
     try {
+      if (!value && (await this.turnOffWithKey())) return;
       await this.api.setPowerState(value);
       this.logToReport(`Sent: power ${value ? "on" : "off"}`);
     } catch (err) {
@@ -1777,15 +1794,32 @@ class PhilipsTvDevice extends Homey.Device implements StateChangeListener {
     }
   }
 
+  /** Returns false when the TV has a powerstate to set instead. */
+  private async turnOffWithKey(): Promise<boolean> {
+    if (!this.castPower.active) return false;
+    const state = await this.castPower.read();
+    if (!this.castPower.active) return false;
+    // Standby is the remote's power key: it would wake a TV that is already off.
+    if (state?.powerstate === "Standby") {
+      this.logToReport("Power off: TV is already off");
+      return true;
+    }
+    await this.api.sendKey("Standby");
+    this.castPower.expect(false);
+    this.logToReport("Sent: power off (Standby key)");
+    return true;
+  }
+
   private async wakeAndPowerOn(macs: string[], generation: number): Promise<void> {
     const log = (...args: unknown[]) => this.log("[wake]", ...args);
+    if (this.castPower.active) this.castPower.expect(true);
     const { outcome, attempt } = await wakeUntilReachable({
-      probe: () => this.api.getPowerState(WAKE_PROBE_TIMEOUT_MS).then((s) => s.powerstate ?? "", () => null),
+      probe: () => this.castPower.probeAwake(WAKE_PROBE_TIMEOUT_MS),
       powerOn: () => this.api.setPowerState(true),
       sendWake: () => sendMagicPackets(macs, this.deviceSettings.ipAddress, log),
       sleep: (ms) => new Promise<void>((resolve) => this.homey.setTimeout(resolve, ms)),
       isCancelled: () => generation !== this.wakeGeneration,
-      attempts: WAKE_ATTEMPTS,
+      attempts: this.castPower.active ? WAKE_ATTEMPTS_CAST : WAKE_ATTEMPTS,
       intervalMs: WAKE_ATTEMPT_INTERVAL_MS,
     });
     if (outcome === "no-answer") {
